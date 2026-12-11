@@ -1,0 +1,59 @@
+'use client';
+import { useEffect, useState } from 'react';
+import { supabaseBrowser } from '@/lib/supabase/client';
+import { useMember, api, fmtDate } from '@/components/member';
+
+export default function Billing() {
+  const m = useMember();
+  const [sub, setSub] = useState<any>(null);
+  const [err, setErr] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [note, setNote] = useState('');
+
+  useEffect(() => {
+    const p = new URLSearchParams(location.search);
+    if (p.get('success')) setNote('Payment received. Your membership turns on within a few seconds; refresh if it still says inactive.');
+    if (p.get('canceled')) setNote('Checkout canceled. You have not been charged.');
+    supabaseBrowser().from('subscriptions').select('*').eq('user_id', m.id).maybeSingle().then(({ data }) => setSub(data));
+  }, []);
+
+  const go = async (url: string) => {
+    setBusy(true); setErr('');
+    try { const r = await api(url); location.href = r.url; } catch (e: any) { setErr(e.message); setBusy(false); }
+  };
+
+  return (
+    <>
+      <div className="ph"><h1>Membership</h1><p>One plan. The referral network is the main benefit.</p></div>
+      {note && <p className="warn">{note}</p>}
+      <div className="card" style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit,minmax(280px,1fr))', overflow: 'hidden' }}>
+        <div style={{ background: 'var(--pink)', color: '#fff', padding: 26, display: 'grid', gap: 8, alignContent: 'start' }}>
+          <b style={{ opacity: 0.9 }}>Offerpath Member</b>
+          <h2 style={{ fontSize: 'clamp(28px,4vw,40px)', fontWeight: 800 }}>Get referred, not filtered out</h2>
+          <div style={{ fontSize: 56, fontWeight: 800, lineHeight: 1 }}>$200<small style={{ fontSize: 18, fontWeight: 600 }}> / month</small></div>
+          <span>Cancel anytime</span>
+          <div className="row" style={{ marginTop: 10 }}>
+            {m.active
+              ? <button className="btn" style={{ background: '#fff', color: 'var(--pink)' }} disabled={busy} onClick={() => go('/api/stripe/portal')}>Manage billing</button>
+              : <button className="btn" style={{ background: '#fff', color: 'var(--pink)' }} disabled={busy} onClick={() => go('/api/stripe/checkout')}>{busy ? 'Opening checkout…' : 'Join for $200 a month'}</button>}
+          </div>
+          {err && <p style={{ margin: 0 }}>{err}</p>}
+        </div>
+        <div style={{ padding: 26 }}>
+          <b>Everything in the plan</b>
+          <ul className="tip" style={{ marginTop: 8 }}>
+            <li><b>Referral network</b> of people in your function, with where each can refer you</li>
+            <li>Matches to companies in your tracker, and referral requests with AI drafts</li>
+            <li>AI interview questions, surprise questions and similar-question practice</li>
+            <li>AI scoring of answers and full interview recordings</li>
+            <li>9-dimension master story scoring and a story bank</li>
+            <li>Question bank, sample resumes and AI resume tailoring</li>
+          </ul>
+          <p className="busy" style={{ marginTop: 14 }}>
+            {m.active ? `Your membership is active${sub?.current_period_end ? ` and renews ${fmtDate(sub.current_period_end)}` : ''}.` : sub?.status && sub.status !== 'inactive' ? `Status: ${sub.status}.` : 'You are not a member yet.'}
+          </p>
+        </div>
+      </div>
+    </>
+  );
+}
