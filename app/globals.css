@@ -59,3 +59,11 @@ main{padding:20px clamp(16px,3vw,36px) 60px;max-width:1400px;width:100%}
 @media(max-width:860px){.app{grid-template-columns:1fr}.side{position:static;height:auto}.nav{display:flex;flex-wrap:wrap}.nav .grp{display:none}}
 @media(max-width:600px){.bar{grid-template-columns:110px minmax(0,1fr) 46px}}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+/* sign-in screen */
+.gate{min-height:100vh;display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr)}
+.gate-hero{background:var(--pink);color:#fff;padding:clamp(28px,6vw,72px);display:flex;flex-direction:column;justify-content:space-between;gap:24px}
+.gate-hero h1{font-size:clamp(44px,7vw,92px);font-weight:800;letter-spacing:-.03em;line-height:.98}
+.gate-hero p{font-size:clamp(17px,1.6vw,20px);max-width:460px;margin:16px 0 0;opacity:.95}
+.gate-pts{display:grid;gap:10px;font-weight:600}.gate-pts span::before{content:"";display:inline-block;width:8px;height:8px;border-radius:50%;background:#fff;margin-right:10px}
+.gate-side{display:grid;place-items:center;padding:24px}
+@media(max-width:820px){.gate{grid-template-columns:1fr}.gate-hero{min-height:44vh}}

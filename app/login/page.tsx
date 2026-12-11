@@ -21,15 +21,28 @@ export default function Login() {
   };
 
   return (
-    <div style={{ minHeight: '100vh', display: 'grid', placeItems: 'center', padding: 16 }}>
-      <form onSubmit={send} className="card pad" style={{ width: 'min(420px,100%)', display: 'grid', gap: 12 }}>
-        <span className="logo" style={{ padding: 0 }}>Offerpath</span>
-        <h1 style={{ fontSize: 26 }}>Sign in or create an account</h1>
-        <label><span className="lbl">Full name (new members)</span><input value={name} onChange={(e) => setName(e.target.value)} autoComplete="name" /></label>
-        <label><span className="lbl">Email</span><input type="email" required value={email} onChange={(e) => setEmail(e.target.value)} autoComplete="email" /></label>
-        <button className="btn" disabled={busy}>{busy ? 'Sending…' : 'Email me a sign-in link'}</button>
-        {msg && <p className="busy" style={{ margin: 0 }}>{msg}</p>}
-      </form>
+    <div className="gate">
+      <section className="gate-hero">
+        <span className="logo" style={{ color: '#fff', padding: 0 }}>Offerpath</span>
+        <div>
+          <h1>Network<br />yourself.</h1>
+          <p>Your next job comes through people. Meet members in your function who can refer you, and walk into every interview ready.</p>
+        </div>
+        <div className="gate-pts">
+          <span>Referrals from people in your function</span>
+          <span>AI interview practice and story scoring</span>
+          <span>Every application tracked in one place</span>
+        </div>
+      </section>
+      <section className="gate-side">
+        <form onSubmit={send} style={{ width: 'min(400px,100%)', display: 'grid', gap: 12 }}>
+          <h2 style={{ fontSize: 28, fontWeight: 800 }}>Sign in</h2>
+          <label><span className="lbl">Full name (new members)</span><input value={name} onChange={(e) => setName(e.target.value)} autoComplete="name" /></label>
+          <label><span className="lbl">Email</span><input type="email" required value={email} onChange={(e) => setEmail(e.target.value)} autoComplete="email" /></label>
+          <button className="btn" disabled={busy}>{busy ? 'Sending…' : 'Email me a sign-in link'}</button>
+          {msg && <p className="busy" style={{ margin: 0 }}>{msg}</p>}
+        </form>
+      </section>
     </div>
   );
 }
