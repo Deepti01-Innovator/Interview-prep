@@ -360,6 +360,30 @@ export const QUESTIONS: BankQuestion[] = [
   "l": "All",
   "q": "Which assumption in the current plan worries you most?",
   "g": "Great for finance roles: it shows judgment and invites a real conversation."
+ },
+ {
+  "c": "Technical",
+  "t": "Contracts",
+  "f": "Legal",
+  "l": "Mid",
+  "q": "Walk me through how you'd negotiate a limitation of liability clause with a large enterprise customer.",
+  "g": "Explain the risk you're protecting against, your fallback positions, carve-outs you'd accept, and how you'd keep the deal moving."
+ },
+ {
+  "c": "Technical",
+  "t": "Compliance",
+  "f": "Legal",
+  "l": "Senior",
+  "q": "How would you build a privacy compliance program for a company expanding into the EU?",
+  "g": "Data mapping, lawful bases, processor agreements, transfer mechanisms, governance, and how you'd prioritize with a small team."
+ },
+ {
+  "c": "Behavioral",
+  "t": "Business partnering",
+  "f": "Legal",
+  "l": "Mid",
+  "q": "Tell me about a time you said yes to a risky business request, and how you made it safe.",
+  "g": "Show you understood the business goal, quantified the risk, and found a structure that enabled the deal."
  }
 ];
 

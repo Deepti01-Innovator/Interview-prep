@@ -2,6 +2,7 @@
 
 A members-only referral network grouped by function, with AI interview coaching.
 
+- **Sign-up flow**: sign in with Google or Apple → pay $200 a month (one plan) → choose your domain → dashboard and questions set up for that domain. Every page enforces this order.
 - **Referral network**: members see only paying members in their own function group (Finance, Tech / Engineering, Operations, …). The database enforces this with Row Level Security, so it can't be bypassed from the browser.
 - **$200/month membership** through Stripe Checkout. Stripe webhooks switch access on and off automatically; members manage cards and cancel in the Stripe portal.
 - **Referral requests**: ask a member for a referral (with an AI-drafted message). They accept, decline or mark it referred.
@@ -24,12 +25,18 @@ Stack: Next.js 14 (App Router), Supabase (auth, Postgres, storage), Stripe, Anth
 5. To make yourself an admin (sees every group, never paywalled), run:
    `update profiles set is_admin = true where id = (select id from auth.users where email = 'you@example.com');`
 
+### 1b. Google and Apple sign-in
+Members sign in only with Google or Apple. In Supabase go to **Authentication → Providers**:
+- **Google**: create an OAuth client in Google Cloud Console (APIs & Services → Credentials → OAuth client ID, type "Web application"). Add the callback URL Supabase shows you as an authorized redirect URI, then paste the client ID and secret into Supabase.
+- **Apple**: needs a paid Apple Developer account. Create a Services ID with "Sign in with Apple", add the Supabase callback URL as a return URL, create a Sign in with Apple key, and paste the Services ID, Team ID, Key ID and key into Supabase.
+
 ### 2. Stripe
 1. **Product catalog → Add product**: "Offerpath Membership", recurring, **$200.00 USD monthly**. Copy the **Price id** (`price_…`).
 2. **Developers → API keys**: copy the secret key.
 3. **Developers → Webhooks → Add endpoint**: `https://YOUR-DOMAIN/api/stripe/webhook`, with events
    `checkout.session.completed`, `customer.subscription.created`, `customer.subscription.updated`, `customer.subscription.deleted`. Copy the signing secret (`whsec_…`).
 4. **Settings → Billing → Customer portal**: turn it on so members can cancel and update cards.
+5. **Settings → Payment methods**: keep Cards on, and turn on Apple Pay and Google Pay if you want them at checkout.
 
 ### 3. Anthropic
 Create an API key at console.anthropic.com. `ANTHROPIC_MODEL` defaults to `claude-sonnet-5-5`.
@@ -64,7 +71,8 @@ The simplest host is Vercel: import the repo, add the same environment variables
 ```
 app/
   page.tsx                 landing page and pricing
-  login/                   magic-link sign-in
+  login/                   Google and Apple sign-in
+  welcome/                 choose your domain (after payment)
   (app)/dashboard          application tracker
   (app)/network            referral network and requests
   (app)/interview          prep plans, question generator, practice studio, history

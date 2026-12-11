@@ -1,7 +1,9 @@
 'use client';
 import { useEffect, useMemo, useState } from 'react';
 import { supabaseBrowser } from '@/lib/supabase/client';
+import Link from 'next/link';
 import { useMember, fmtDate, today } from '@/components/member';
+import { QUESTIONS } from '@/lib/content';
 
 const STATUSES = ['Interested', 'Applied', 'Interviewing', 'Offer', 'Rejected'];
 const TARGET = 10;
@@ -66,6 +68,8 @@ export default function Dashboard() {
         <div className="card stat"><span className="lbl">Membership</span><b style={{ fontSize: 22 }}>{m.active ? 'Active' : 'Not active'}</b><small>{m.profile?.function_group || 'Set your function in Profile'}</small></div>
       </div>
 
+      <DomainPanel domain={m.profile?.function_group} />
+
       <div className="sec"><h2>Weekly applications</h2></div>
       <div className="card pad">
         <div style={{ display: 'grid', gridTemplateColumns: `repeat(12,minmax(0,1fr))`, gap: 6, alignItems: 'end', height: 160 }}>
@@ -113,5 +117,30 @@ export default function Dashboard() {
         </table>
       </div>
     </>
+  );
+}
+
+// Today's practice for the member's domain: two domain questions and one general one, rotating daily.
+function DomainPanel({ domain }: { domain?: string }) {
+  if (!domain) return null;
+  const day = Math.floor(Date.now() / 864e5);
+  const pick = (a: typeof QUESTIONS, n: number) => (a.length ? Array.from({ length: Math.min(n, a.length) }, (_, i) => a[(day + i * 3) % a.length]) : []);
+  const qs = [...pick(QUESTIONS.filter((q) => q.f === domain), 2), ...pick(QUESTIONS.filter((q) => q.f === 'All' && q.c !== 'Ask them'), 1)];
+  return (
+    <div className="card pad" style={{ marginTop: 18, display: 'grid', gap: 12 }}>
+      <div className="row" style={{ justifyContent: 'space-between' }}>
+        <div><span className="lbl">Your domain</span><h2 style={{ fontSize: 17, fontWeight: 800 }}>{domain} · today's practice</h2></div>
+        <div className="row"><Link className="ghost" href="/questions">All {domain} questions</Link><Link className="ghost" href="/network">{domain} network</Link></div>
+      </div>
+      <div className="grid">
+        {qs.map((q) => (
+          <div key={q.q} className="card pad" style={{ background: 'var(--side)', display: 'grid', gap: 8, alignContent: 'space-between' }}>
+            <span className="chip" style={{ justifySelf: 'start' }}>{q.c} · {q.t}</span>
+            <b>{q.q}</b>
+            <Link className="btn" style={{ justifySelf: 'start' }} href={`/interview?q=${encodeURIComponent(q.q)}`}>Practice</Link>
+          </div>
+        ))}
+      </div>
+    </div>
   );
 }

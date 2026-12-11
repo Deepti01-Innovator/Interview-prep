@@ -12,7 +12,7 @@ export default function Billing() {
 
   useEffect(() => {
     const p = new URLSearchParams(location.search);
-    if (p.get('success')) setNote('Payment received. Your membership turns on within a few seconds; refresh if it still says inactive.');
+    if (p.get('success')) { setNote('Payment received. Setting up your membership…'); setTimeout(() => (location.href = '/welcome'), 4000); }
     if (p.get('canceled')) setNote('Checkout canceled. You have not been charged.');
     supabaseBrowser().from('subscriptions').select('*').eq('user_id', m.id).maybeSingle().then(({ data }) => setSub(data));
   }, []);
@@ -24,7 +24,7 @@ export default function Billing() {
 
   return (
     <>
-      <div className="ph"><h1>Membership</h1><p>One plan. The referral network is the main benefit.</p></div>
+      <div className="ph">{!m.active && <span className="lbl">Step 2 of 3 · Membership</span>}<h1>{m.active ? 'Membership' : 'Start your membership'}</h1><p>One plan, $200 billed every month. The referral network is the main benefit.</p></div>
       {note && <p className="warn">{note}</p>}
       <div className="card" style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit,minmax(280px,1fr))', overflow: 'hidden' }}>
         <div style={{ background: 'var(--pink)', color: '#fff', padding: 26, display: 'grid', gap: 8, alignContent: 'start' }}>
