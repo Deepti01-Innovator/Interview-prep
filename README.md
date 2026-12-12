@@ -15,8 +15,11 @@ A members-only referral network grouped by function, with AI interview coaching.
 - **Resume and stories from real answers**: the resume tailor and the story builder draw on what the member actually said in their interviews, using only facts they stated.
 - **Pipeline by round**: Applied → Recruiter → HM 1/2/3 → Panel → Case / exercise → Offer, with dates, outcomes and notes for every round, counts by position, and an **AI debrief** that explains why a round passed or failed, what to change next time, and drafts a follow-up email.
 - **Questions by round**: for a company and role, questions for the recruiter screen, hiring manager 1, 2 and 3, panel and the live exercise, including one level up.
+- **Realistic video interviewer (optional)**: a lifelike AI person interviews you in a live video call (Tavus), then the transcript is scored.
 - **AI mock video interview**: AI interviewers (recruiter, hiring manager or a panel of 3) speak each question, ask follow-ups, and score every answer with a better answer. The candidate's camera and mic are recorded and saved privately.
-- **Coding and exercises**: timed JavaScript problems with tests that run in the browser, plus SQL and case or modeling exercises, reviewed by AI like an interviewer.
+- **Coding and exercises**: timed JavaScript and Python problems with tests that really run in the browser (Python through Pyodide), SQL queries that run against real tables in SQLite, and case or modeling exercises, all reviewed by AI like an interviewer. AI-generated problems come with a reference solution that the page runs to compute the expected answers.
+- **Browser extension**: fills application forms with your profile, resume, cover letter and answers for you to review and submit, and saves jobs from any job page.
+- **Import a job** by pasting any posting's text.
 - **Jobs**: roles you're aligned to and a path to the next level, fit for each job, tailored cover letters, and an application pack (summary, bullets, cover letter and answers) to paste into the application and submit yourself.
 - **Job alerts within ~10 minutes**: saved searches by title, location and posting age. Every 10 minutes the feed checks the public careers pages of watched companies (Greenhouse, Lever, Ashby) and, optionally, the JSearch API, then emails new matches.
 - **Interview prep**: prep plans per job, AI question sets, **Surprise question**, **Ask me something similar**, and AI scoring of typed or spoken answers and of uploaded interview recordings (transcribed with Deepgram), including camera-presence notes from video frames.
@@ -32,7 +35,7 @@ Stack: Next.js 14 (App Router), Supabase (auth, Postgres, storage), Stripe, Anth
 
 ### 1. Supabase
 1. Create a project at supabase.com.
-2. **SQL Editor → New query**, paste all of `supabase/schema.sql`, and run it. Then do the same with `supabase/002_question_bank.sql` and `supabase/003_pipeline_jobs.sql`.
+2. **SQL Editor → New query**, paste all of `supabase/schema.sql`, and run it. Then do the same, in order, with `supabase/002_question_bank.sql`, `003_pipeline_jobs.sql` and `004_video_extension.sql`. `005_schedule_job_feed.sql` is optional (see 3c).
 3. **Authentication → URL Configuration**: set Site URL to your domain (for example `https://pcapplysense.com`) and add `https://YOUR-DOMAIN/auth/callback` to Redirect URLs. Add `http://localhost:3000/auth/callback` for local testing.
 4. **Project settings → API**: copy the URL, the `anon` key and the `service_role` key.
 5. To make yourself an admin (sees every group, never paywalled), run:
@@ -55,10 +58,20 @@ Members sign in only with Google or Apple. In Supabase go to **Authentication �
 Create an API key at console.anthropic.com. `ANTHROPIC_MODEL` defaults to `claude-sonnet-5-5`. **Turn on web search** for your organization in the Console (Settings → Privacy / tools); the company question research uses it and is billed per search.
 
 ### 3c. Job feed and alerts
-`vercel.json` runs `/api/cron/job-feed` every 10 minutes (Vercel's Pro plan is needed for schedules more frequent than daily). It needs no keys for Greenhouse, Lever and Ashby boards. Optional:
+`vercel.json` runs `/api/cron/job-feed` every 10 minutes, which needs Vercel's Pro plan. **On the free plan**, use Supabase's scheduler instead: follow `supabase/005_schedule_job_feed.sql` and remove that entry from `vercel.json`. It needs no keys for Greenhouse, Lever and Ashby boards. Optional:
 - `JSEARCH_API_KEY` (RapidAPI's JSearch) adds broad search by title and location; check its terms and pricing.
 - `RESEND_API_KEY` and `ALERT_FROM_EMAIL` send alert emails; without them, matches still appear on the Jobs page.
 LinkedIn is deliberately not a source: it has no public jobs API and its terms prohibit scraping. Applications are not submitted automatically for the same reason; members get a ready application pack and submit it themselves.
+
+### 3d. Realistic video interviewer (optional)
+With `TAVUS_API_KEY` and a `TAVUS_REPLICA_ID` (a stock or custom replica from tavus.io), the mock interview page offers **Realistic video interviewer**: a lifelike AI person runs the interview in a live video call, following an interview plan written for the company and role. When the call ends, the transcript comes back (by webhook, or the page fetches it) and the interview is scored like any other. Tavus charges per conversation minute; without a key, the illustrated talking interviewers are used.
+
+### 3e. Browser extension: fill applications, save jobs
+The `extension/` folder is a Chrome extension (also works in Edge and Brave).
+1. Open `chrome://extensions`, turn on **Developer mode**, click **Load unpacked**, and choose the `extension` folder. To give it to members, publish it on the Chrome Web Store.
+2. On the site: **Profile → Application details** (phone, location, work authorization…), upload a **Resume file**, then **Create a connection token**.
+3. In the extension's Connection settings, enter your site address and the token.
+On an application form, **Fill this application** fills name, contact details, LinkedIn, location, work authorization and sponsorship, attaches the resume, and pastes the cover letter and answers from that job's application pack. Filled fields are outlined in green; it never overwrites what's there and never submits. **Save this job** adds the posting you're viewing (LinkedIn included) to your tracker.
 
 ### 3b. Weekly research job
 `vercel.json` runs `/api/cron/refresh-questions` every Monday. Set `CRON_SECRET` in Vercel; Vercel Cron sends it automatically. `CRON_RESEARCH_LIMIT` caps how many company and role pairs are researched each week.
@@ -106,6 +119,11 @@ app/
   (app)/mock               AI mock video interview
   (app)/coding             coding, SQL and case exercises
 lib/jobfeed.ts             Greenhouse / Lever / Ashby / JSearch feed and matching
+lib/pyrunner.ts            Python and SQLite in the browser (Pyodide)
+lib/mockscore.ts           scoring shared by voice and video interviews
+app/api/video-interview/*  realistic video interviewer (Tavus)
+app/api/ext/*              browser-extension API (token auth)
+extension/                 Chrome extension: fill applications, save jobs
   (app)/profile, billing   member profile and $200/month membership
   api/stripe/*             checkout, portal, webhook
   api/ai/*                 Claude endpoints (all require an active membership)

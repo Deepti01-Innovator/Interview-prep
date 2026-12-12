@@ -3,9 +3,9 @@ import { useEffect, useRef, useState } from 'react';
 import { supabaseBrowser } from '@/lib/supabase/client';
 import { useMember, Paid, api } from '@/components/member';
 import Feedback from '@/components/Feedback';
+import Avatar from '@/components/Avatar';
 
 const TYPES = ['Recruiter screen', 'Hiring manager', 'Panel (3 interviewers)', 'Case study / live exercise'];
-const HUES = ['#149443', '#2f6fe0', '#b8487a'];
 type Turn = { who: string; text: string };
 
 // AI mock video interview: AI interviewers speak (browser voices), the candidate answers on camera,
@@ -24,6 +24,9 @@ export default function Mock() {
   const [talking, setTalking] = useState(-1);
   const [listening, setListening] = useState(false);
   const [result, setResult] = useState<any>(null);
+  const [videoOK, setVideoOK] = useState(false);
+  const [style, setStyle] = useState<'video' | 'voice'>('voice');
+  const [vi, setVi] = useState<{ id: string; url: string; interviewer: string } | null>(null);
   const video = useRef<HTMLVideoElement>(null);
   const stream = useRef<MediaStream | null>(null);
   const recorder = useRef<MediaRecorder | null>(null);
@@ -40,6 +43,7 @@ export default function Mock() {
       const r = p.get('round') || '';
       if (r) setType(/recruit/i.test(r) ? 'Recruiter screen' : /panel/i.test(r) ? 'Panel (3 interviewers)' : /case|exercise/i.test(r) ? 'Case study / live exercise' : 'Hiring manager');
     });
+    fetch('/api/video-interview/available').then((r) => r.json()).then((j) => { setVideoOK(!!j.available); if (j.available) setStyle('video'); }).catch(() => {});
     const loadV = () => { voices.current = speechSynthesis.getVoices().filter((v) => v.lang.startsWith('en')); };
     loadV(); speechSynthesis.onvoiceschanged = loadV;
     return () => { stream.current?.getTracks().forEach((t) => t.stop()); speechSynthesis.cancel(); };
@@ -54,7 +58,28 @@ export default function Mock() {
     speechSynthesis.speak(u);
   });
 
+  const startVideo = async () => {
+    const j = jobs.find((x) => x.id === jobId);
+    setBusy('Connecting you to your interviewer…'); setResult(null);
+    try { const r = await api('/api/video-interview/start', { company: j?.company, role: j?.title, type, count, up, jobId: j?.id || null }); setVi(r); setBusy(''); }
+    catch (e: any) { setBusy(e.message); }
+  };
+  const finishVideo = async () => {
+    if (!vi) return;
+    setBusy('Ending the call and scoring your interview… this can take a minute.');
+    const j = jobs.find((x) => x.id === jobId);
+    for (let k = 0; k < 24; k++) {
+      try {
+        const r = await api(`/api/video-interview/${vi.id}/finish`);
+        if (r.ready) { setVi(null); if (r.error) { setBusy(r.error); return; } setResult({ ...r, type, co: j?.company || '' }); setBusy('Saved to your practice history.'); return; }
+      } catch (e: any) { setBusy(e.message); return; }
+      await new Promise((res) => setTimeout(res, 5000));
+    }
+    setVi(null); setBusy('Your score will appear in Interview prep → Practice history once the transcript is ready.');
+  };
+
   const start = async () => {
+    if (style === 'video') return startVideo();
     const j = jobs.find((x) => x.id === jobId);
     setBusy('Setting up your interviewers…'); setResult(null);
     try {
@@ -137,14 +162,24 @@ export default function Mock() {
     <>
       <div className="ph"><h1>AI mock interview</h1><p>An AI recruiter, hiring manager or panel interviews you on camera for a specific company and role, asks follow-ups, then scores every answer and shows a better one.</p></div>
       <Paid what="AI mock interviews">
-        {!S && <div className="card pad" style={{ display: 'grid', gap: 12 }}>
+        {vi && <div className="card pad" style={{ display: 'grid', gap: 12 }}>
+          <div className="row" style={{ justifyContent: 'space-between' }}><b>Live interview with {vi.interviewer}</b><button className="btn" onClick={finishVideo}>End interview and score</button></div>
+          <iframe src={vi.url} allow="camera; microphone; autoplay; fullscreen; display-capture" style={{ width: '100%', aspectRatio: '16 / 9', border: 0, borderRadius: 12, background: '#000' }} title="Video interview" />
+          <span className="busy">{busy}</span>
+        </div>}
+        {!S && !vi && <div className="card pad" style={{ display: 'grid', gap: 12 }}>
           <div className="grid">
             <label><span className="lbl">Job</span><select value={jobId} onChange={(e) => setJobId(e.target.value)}>{jobs.map((j) => <option key={j.id} value={j.id}>{j.title} · {j.company}</option>)}</select></label>
             <label><span className="lbl">Interviewer</span><select value={type} onChange={(e) => setType(e.target.value)}>{TYPES.map((t) => <option key={t}>{t}</option>)}</select></label>
             <label><span className="lbl">Questions</span><select value={count} onChange={(e) => setCount(+e.target.value)}>{[4, 6, 8].map((n) => <option key={n}>{n}</option>)}</select></label>
             <label><span className="lbl">One-level-up questions</span><select value={up ? '1' : '0'} onChange={(e) => setUp(e.target.value === '1')}><option value="1">Yes</option><option value="0">No</option></select></label>
           </div>
-          <label style={{ display: 'flex', gap: 8, alignItems: 'center' }}><input type="checkbox" checked={useCam} onChange={(e) => setUseCam(e.target.checked)} style={{ width: 20, minHeight: 20 }} /> Record my camera and microphone (saved privately to your account)</label>
+          {videoOK && <div className="row">
+            <button type="button" className={`ghost ${style === 'video' ? 'on' : ''}`} onClick={() => setStyle('video')}>Realistic video interviewer</button>
+            <button type="button" className={`ghost ${style === 'voice' ? 'on' : ''}`} onClick={() => setStyle('voice')}>Illustrated interviewers (voice)</button>
+          </div>}
+          {style === 'video' && <p className="busy" style={{ margin: 0 }}>A lifelike AI interviewer joins a video call with you, asks the questions out loud and follows up, like a real video interview. Allow your camera and microphone when asked. Panel rounds use one interviewer who leads the panel.</p>}
+          {style === 'voice' && <label style={{ display: 'flex', gap: 8, alignItems: 'center' }}><input type="checkbox" checked={useCam} onChange={(e) => setUseCam(e.target.checked)} style={{ width: 20, minHeight: 20 }} /> Record my camera and microphone (saved privately to your account)</label>}
           <div className="row"><button className="btn" onClick={start}>Start interview</button><span className="busy">{busy}</span></div>
           <p className="busy" style={{ margin: 0, fontSize: 13 }}>The interviewers are AI characters with made-up names and use your browser's voices. Speech-to-text works in Chrome and Edge; you can always type.</p>
         </div>}
@@ -154,7 +189,7 @@ export default function Mock() {
             <div className="row" style={{ justifyContent: 'center', gap: 18, padding: 14, background: 'var(--side)', borderRadius: 14 }}>
               {(S?.panel || []).map((p: any, i: number) => (
                 <div key={i} style={{ display: 'grid', justifyItems: 'center', gap: 4, textAlign: 'center', width: 120 }}>
-                  <div style={{ width: 84, height: 84, borderRadius: '50%', background: HUES[i % 3], color: '#fff', display: 'grid', placeItems: 'center', fontSize: 26, fontWeight: 800, outline: talking === i ? '4px solid var(--pink)' : 'none', outlineOffset: 4, transition: 'outline .15s' }}>{(p.name || '?').split(' ').map((x: string) => x[0]).join('').slice(0, 2)}</div>
+                  <Avatar i={i} name={p.name} talking={talking === i} />
                   <b style={{ fontSize: 14 }}>{p.name}</b><small className="busy">{p.title}</small>
                 </div>
               ))}

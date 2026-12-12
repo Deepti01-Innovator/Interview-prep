@@ -70,3 +70,12 @@ main{padding:20px clamp(16px,3vw,36px) 60px;max-width:1400px;width:100%}
 .oauth{display:flex;align-items:center;justify-content:center;gap:10px;min-height:50px;border-radius:8px;border:1px solid var(--line);background:var(--card);color:var(--ink);font-weight:700;font-size:15px}
 .oauth.apple{background:#000;color:#fff;border-color:#000}
 .oauth:disabled{opacity:.6;cursor:wait}
+/* talking-head avatars */
+.av-mouth,.av-eye{transform-box:fill-box;transform-origin:center}
+.av-mouth{transform:scaleY(.35)}
+.av-talk .av-mouth{animation:avtalk .22s infinite alternate}
+.av-eye{animation:avblink 5s infinite}
+.av-talk .av-head{animation:avnod 1.6s ease-in-out infinite}
+@keyframes avtalk{from{transform:scaleY(.3)}to{transform:scaleY(1.15)}}
+@keyframes avblink{0%,95%,100%{transform:scaleY(1)}97%{transform:scaleY(.1)}}
+@keyframes avnod{50%{transform:translateY(1.5px) rotate(-1deg)}}

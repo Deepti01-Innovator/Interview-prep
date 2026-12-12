@@ -57,6 +57,7 @@ export default function Jobs() {
               <div><h4>Search for these titles</h4><div className="chips">{(path.search_terms || []).map((x: string) => <span key={x} className="chip">{x}</span>)}</div></div>
             </div>}
           </div>
+          <ImportJob onAdded={(j) => setJobs([j, ...jobs])} />
           <div className="list">
             {list.map((j) => (
               <div key={j.id} className="card pad row">
@@ -141,6 +142,26 @@ function Alerts() {
           </div>); })}
         {!matches.length && <div className="card empty">No new matches yet. Matches appear within about 10 minutes of a posting going live.</div>}
       </div>
+    </div>
+  );
+}
+
+function ImportJob({ onAdded }: { onAdded: (j: any) => void }) {
+  const [text, setText] = useState('');
+  const [url, setUrl] = useState('');
+  const [busy, setBusy] = useState('');
+  const go = async () => {
+    setBusy('Reading the posting…');
+    try { const r = await api('/api/ai/import-job', { text, url }); onAdded(r.job); setText(''); setUrl(''); setBusy(`Imported ${r.job.title} at ${r.job.company}.`); }
+    catch (e: any) { setBusy(e.message); }
+  };
+  return (
+    <div className="card pad" style={{ display: 'grid', gap: 10, marginBottom: 16 }}>
+      <b style={{ fontSize: 17 }}>Import a job from any posting</b>
+      <p className="busy" style={{ margin: 0 }}>Copy the posting text from LinkedIn, a company site or any job board and paste it here, or use the browser extension's "Save this job" button on the posting itself.</p>
+      <textarea value={text} onChange={(e) => setText(e.target.value)} placeholder="Paste the job posting text" style={{ minHeight: 110 }} />
+      <input type="url" value={url} onChange={(e) => setUrl(e.target.value)} placeholder="Posting link (optional, https://…)" />
+      <div className="row"><button className="btn" onClick={go} disabled={text.trim().split(/\s+/).length < 30}>Import job</button><span className="busy">{busy}</span></div>
     </div>
   );
 }

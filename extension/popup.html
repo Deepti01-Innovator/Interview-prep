@@ -1,0 +1,37 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Offerpath</title>
+<style>
+  body{width:320px;margin:0;font:14px/1.45 system-ui,-apple-system,Segoe UI,sans-serif;color:#15161a}
+  header{background:#149443;color:#fff;padding:12px 14px;font-weight:800;font-size:16px}
+  main{padding:12px 14px;display:grid;gap:10px}
+  button{border:0;border-radius:8px;padding:10px 12px;font:inherit;font-weight:700;cursor:pointer;min-height:40px}
+  .btn{background:#149443;color:#fff}.ghost{background:#f2f3f5;color:#15161a}
+  input{border:1px solid #d9dbe0;border-radius:8px;padding:8px 10px;font:inherit;width:100%;box-sizing:border-box}
+  label{display:grid;gap:3px;font-size:12px;font-weight:700;color:#62646e}
+  #msg{font-size:13px;color:#62646e;min-height:18px}
+  .note{font-size:12px;color:#62646e;margin:0}
+  details summary{cursor:pointer;font-weight:700;font-size:13px}
+</style>
+</head>
+<body>
+<header>Offerpath</header>
+<main>
+  <button class="btn" id="fill">Fill this application</button>
+  <button class="ghost" id="save">Save this job to Offerpath</button>
+  <div id="msg"></div>
+  <p class="note">Filled fields are outlined in green. Review every field, then submit the application yourself.</p>
+  <details id="setup">
+    <summary>Connection settings</summary>
+    <div style="display:grid;gap:8px;margin-top:8px">
+      <label>Your Offerpath address<input id="site" placeholder="https://your-domain.com"></label>
+      <label>Extension token (Profile → Connect browser extension)<input id="token" placeholder="opx_…"></label>
+      <button class="ghost" id="connect">Save and test</button>
+    </div>
+  </details>
+</main>
+<script src="popup.js"></script>
+</body>
+</html>
