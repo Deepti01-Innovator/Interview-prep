@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server';
 import { askJSON, requirePaidMember, clip } from '@/lib/ai';
 import { supabaseAdmin } from '@/lib/supabase/server';
+import { saveQuestions } from '@/lib/qbank';
 
 const FILLERS = ['um', 'uh', 'like', 'you know', 'basically', 'actually', 'sort of', 'kind of', 'i mean'];
 
@@ -33,7 +34,8 @@ ${images.length ? `${images.length} video frames are attached in time order. Jud
 Transcript:
 """${transcript}"""
 Score fairly against what a hiring manager for this role expects.
-JSON shape: {"overall":0-100,"summary":"two sentences","scores":{"structure":0-10,"content":0-10,"clarity":0-10,"impact":0-10,"delivery":0-10},${images.length ? '"presence":"two sentences",' : ''}"strengths":["3 specific points"],"improvements":["3-4 actionable fixes"],${isLive ? '"stronger":"outline of a stronger answer in 4-6 short lines"' : '"questions":[{"question":"...","score":0-100,"feedback":"..."}]'}}`, { images });
+JSON shape: {"overall":0-100,"summary":"two sentences","scores":{"structure":0-10,"content":0-10,"clarity":0-10,"impact":0-10,"delivery":0-10},${images.length ? '"presence":"two sentences",' : ''}"strengths":["3 specific points"],"improvements":["3-4 actionable fixes"],${isLive ? '"stronger":"outline of a stronger answer in 4-6 short lines"' : '"questions":[{"question":"the interviewer\'s question as asked","generic":"the same question rewritten generically, with no names, numbers or confidential details","category":"Behavioral|Technical|Case|Leadership","score":0-100,"feedback":"...","answer_excerpt":"the candidate\'s answer condensed to 80-150 words, first person, with names of people and companies removed"}]'}}
+${isLive ? '' : 'List every distinct question the interviewer asked, in order.'}`, { images, maxTokens: isLive ? 3000 : 6000 });
 
     const score = Math.max(0, Math.min(100, Math.round(Number(f.overall) || 0)));
     const { data: row } = await supabaseAdmin().from('practice_sessions').insert({
@@ -42,8 +44,26 @@ JSON shape: {"overall":0-100,"summary":"two sentences","scores":{"structure":0-1
       question: clip(b.question, 600) || (isLive ? 'Practice answer' : 'Interview recording review'),
       round: isLive ? 'Round 1' : 'Full interview',
       score, feedback: f, metrics,
+      transcript, company: clip(b.company, 120) || null,
     }).select().single();
-    return NextResponse.json({ feedback: f, metrics, session: row });
+
+    // Real interviews grow the company bank: the interviewer's questions, anonymized.
+    let shared = 0;
+    const company = clip(b.company, 120).trim();
+    const qs = Array.isArray(f.questions) ? f.questions : [];
+    if (!isLive && company && b.consent && b.shareQuestions !== false && qs.length) {
+      shared = await saveQuestions(company, clip(b.roleTitle, 160), g.member.profile?.function_group || null,
+        qs.map((q: any) => ({ question: String(q.generic || q.question || ''), category: q.category, level: 'role', source: 'interview' as const })));
+    }
+    // Opt-in: strong real answers become anonymized examples for members in the same domain.
+    if (!isLive && b.consent && b.shareAnswers && qs.length) {
+      const strong = qs.filter((q: any) => Number(q.score) >= 80 && q.answer_excerpt);
+      if (strong.length) await supabaseAdmin().from('answer_examples').insert(strong.slice(0, 6).map((q: any) => ({
+        user_id: user.id, company, role: clip(b.roleTitle, 160), function_group: g.member.profile?.function_group || null,
+        question: clip(q.generic || q.question, 600), answer: clip(q.answer_excerpt, 2500), score: Math.round(Number(q.score)),
+      })));
+    }
+    return NextResponse.json({ feedback: f, metrics, session: row, shared });
   } catch {
     return NextResponse.json({ error: 'AI request failed, try again' }, { status: 502 });
   }

@@ -56,6 +56,12 @@ export default function Stories() {
   };
   const open = (s: any) => { setCur(s); setTitle(s.title); setBody(s.body); setDirty(false); setTab('build'); };
   const del = async (s: any) => { await sb.from('stories').delete().eq('id', s.id); setStories(stories.filter((x) => x.id !== s.id)); if (cur?.id === s.id) setCur(null); };
+  const [drafts, setDrafts] = useState<any[]>([]);
+  const draftFromAnswers = async () => {
+    setBusy('Reading your interview answers and drafting stories…');
+    try { const r = await api('/api/ai/story-from-answers', {}); setDrafts(r.stories || []); setBusy(r.stories?.length ? 'Pick a draft, fill the [add: …] gaps, then analyze it.' : 'No strong experiences found yet.'); }
+    catch (e: any) { setBusy(e.message); }
+  };
   const canFinal = cur && !dirty && !cur.is_final && gates(cur.ratings, cur.score).every((g) => g.ok);
   const fin = stories.filter((s) => s.is_final).length;
 
@@ -74,10 +80,18 @@ export default function Stories() {
           <textarea placeholder="Paste your story here to receive feedback and suggestions for improvement" value={body} onChange={(e) => { setBody(e.target.value); setDirty(true); }} style={{ minHeight: 220 }} />
           <div className="row">
             <button className="btn" onClick={analyze}>Analyze story</button>
+            <button className="ghost" onClick={draftFromAnswers}>Draft from my interview answers</button>
             {cur && <button className="btn" disabled={!canFinal} onClick={finalize}>{cur.is_final ? 'Final ✓' : 'Save final story'}</button>}
             {cur && <button className="ghost" onClick={() => { setCur(null); setTitle(''); setBody(''); setBusy(''); }}>New story</button>}
             <span className="busy">{dirty && cur ? 'Story changed. Analyze again before saving as final.' : busy}</span>
           </div>
+          {!!drafts.length && <div className="list">{drafts.map((d, i) => (
+            <div key={i} className="card pad" style={{ display: 'grid', gap: 6 }}>
+              <b>{d.title}</b><small className="busy">Based on: {d.based_on}</small>
+              <p style={{ margin: 0, whiteSpace: 'pre-line' }}>{String(d.story || '').slice(0, 320)}…</p>
+              {!!d.missing?.length && <small className="busy">Add before scoring: {d.missing.join('; ')}</small>}
+              <div><button className="ghost" onClick={() => { setCur(null); setTitle(d.title); setBody(d.story); setDirty(true); setDrafts([]); }}>Use this draft</button></div>
+            </div>))}</div>}
           {cur && <div className="card pad"><StoryResult s={cur} /></div>}
         </div>
       </Paid>}

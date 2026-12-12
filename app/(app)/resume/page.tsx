@@ -40,12 +40,14 @@ export default function Resume() {
         </div>
       </> : <Paid what="AI resume tailoring">
         <div className="card pad" style={{ display: 'grid', gap: 12 }}>
+          <p className="busy" style={{ margin: 0 }}>The tailor also reads what you said in your recorded interviews and your final master stories, so bullets use your real numbers.</p>
           <label><span className="lbl">Your resume (paste the text)</span><textarea value={resume} onChange={(e) => setResume(e.target.value)} style={{ minHeight: 220 }} /></label>
           <label><span className="lbl">Target job</span><select value={jobId} onChange={(e) => setJobId(e.target.value)}>{jobs.map((j) => <option key={j.id} value={j.id}>{j.title} · {j.company}</option>)}</select></label>
           <label><span className="lbl">Job description (optional)</span><textarea value={jd} onChange={(e) => setJd(e.target.value)} /></label>
           <div className="row"><button className="btn" onClick={tailor}>Tailor with AI</button><span className="busy">{busy}</span></div>
           {out && <div className="card pad" style={{ display: 'grid', gap: 14 }}>
             <div className="row" style={{ gap: 16 }}><div><span className="lbl">Match</span><div className="big"><span className={`score ${sc(out.match)}`} style={{ fontSize: 'inherit', padding: '2px 10px' }}>{Number(out.match) || 0}</span></div></div><p style={{ flex: '1 1 240px', margin: 0 }}>{out.verdict}</p></div>
+            {!!out.from_interviews?.length && <div><h4>Taken from your real interviews and stories</h4><ul className="tip">{out.from_interviews.map((x: string, k: number) => <li key={k}>{x}</li>)}</ul></div>}
             <div><h4>Tailored summary</h4><p style={{ margin: 0 }}>{out.summary}</p></div>
             <div><h4>Rewritten bullets</h4><div className="grid">{(out.bullets || []).map((b: any, k: number) => <div key={k} className="card pad" style={{ background: 'var(--side)' }}><s className="busy">{b.before}</s><br /><b>{b.after}</b></div>)}</div></div>
             <div className="grid"><div><h4>Keywords to add, if true</h4><div className="chips">{(out.missing_keywords || []).map((k: string) => <span key={k} className="chip">{k}</span>)}</div></div><div><h4>Improvements</h4><ul className="tip">{(out.tips || []).map((t: string, k: number) => <li key={k}>{t}</li>)}</ul></div></div>

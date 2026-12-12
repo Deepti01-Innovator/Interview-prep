@@ -78,7 +78,7 @@ export default function Interview() {
         {jobs.length > 0 && <RolePrep jobs={jobs} onPractice={(q, h) => { setQuestion(q); setHint(h); document.getElementById('studio')?.scrollIntoView({ behavior: 'smooth' }); }} />}
         {!jobs.length && <RolePrep jobs={[]} onPractice={(q, h) => { setQuestion(q); setHint(h); document.getElementById('studio')?.scrollIntoView({ behavior: 'smooth' }); }} />}
         <Generator role={role} onPractice={(q, h) => { setQuestion(q); setHint(h); document.getElementById('studio')?.scrollIntoView({ behavior: 'smooth' }); }} />
-        <Studio role={role} jobId={jobId} uid={m.id} question={question} setQuestion={setQuestion} hint={hint} setHint={setHint} onSaved={(s) => setHist([s, ...hist])} />
+        <Studio role={role} job={job} jobId={jobId} uid={m.id} question={question} setQuestion={setQuestion} hint={hint} setHint={setHint} onSaved={(s) => setHist([s, ...hist])} />
         <Patterns />
       </Paid>
 
@@ -132,7 +132,7 @@ function Generator({ role, onPractice }: { role: string; onPractice: (q: string,
   );
 }
 
-function Studio({ role, jobId, uid, question, setQuestion, hint, setHint, onSaved }: any) {
+function Studio({ role, job, jobId, uid, question, setQuestion, hint, setHint, onSaved }: any) {
   const [mode, setMode] = useState<'live' | 'file'>('live');
   const [answer, setAnswer] = useState('');
   const [transcript, setTranscript] = useState('');
@@ -143,6 +143,9 @@ function Studio({ role, jobId, uid, question, setQuestion, hint, setHint, onSave
   const [qBusy, setQBusy] = useState('');
   const [result, setResult] = useState<any>(null);
   const [listening, setListening] = useState(false);
+  const [consent, setConsent] = useState(false);
+  const [shareQ, setShareQ] = useState(true);
+  const [shareA, setShareA] = useState(false);
   const rec = useRef<any>(null);
   const t0 = useRef(0);
   const spoken = useRef(0);
@@ -206,13 +209,16 @@ function Studio({ role, jobId, uid, question, setQuestion, hint, setHint, onSave
     const live = mode === 'live';
     const text = (live ? answer : transcript).trim();
     if (text.split(/\s+/).length < 20) return setBusy(live ? 'Record or type a fuller answer first.' : 'Add the transcript first.');
+    if (!live && !consent) return setBusy('Confirm you had consent to record this interview.');
     if (listening) rec.current?.stop();
     setResult(null);
     try {
       const fr = live ? [] : (setBusy('Taking a few frames from your video…'), await frames());
       setBusy('Claude is reviewing…');
-      const r = await api('/api/ai/score-answer', { mode: live ? 'live' : 'recording', question: live ? question : `Interview recording review${file ? ': ' + file.name : ''}`, role, transcript: text, seconds: live ? spoken.current : dur, frames: fr, jobId: jobId || null });
-      setResult(r); if (r.session) onSaved(r.session); setBusy('Saved to your practice history.');
+      const r = await api('/api/ai/score-answer', { mode: live ? 'live' : 'recording', question: live ? question : `Interview recording review${file ? ': ' + file.name : ''}`, role, transcript: text, seconds: live ? spoken.current : dur, frames: fr, jobId: jobId || null,
+        company: job?.company || '', roleTitle: job?.title || '', consent: live ? false : consent, shareQuestions: shareQ, shareAnswers: shareA });
+      setResult(r); if (r.session) onSaved(r.session);
+      setBusy(r.shared ? `Saved. ${r.shared} interviewer question${r.shared > 1 ? 's' : ''} added to the ${job?.company} question bank, anonymized.` : 'Saved to your practice history.');
     } catch (e: any) { setBusy(e.message); }
   };
 
@@ -235,6 +241,12 @@ function Studio({ role, jobId, uid, question, setQuestion, hint, setHint, onSave
           {file && <div><button className="ghost" onClick={transcribe}>Transcribe recording</button></div>}
           <label><span className="lbl">Or load a transcript file from Zoom, Teams or Meet (.vtt, .srt, .txt)</span><input type="file" accept=".vtt,.srt,.txt,text/plain" onChange={(e) => loadTranscriptFile(e.target.files?.[0] || null)} /></label>
           <label><span className="lbl">Transcript</span><textarea value={transcript} onChange={(e) => setTranscript(e.target.value)} style={{ minHeight: 150 }} /></label>
+          <p className="busy" style={{ margin: 0 }}>Company for this interview: <b>{job ? `${job.title} · ${job.company}` : 'pick a job in Your prep plans above'}</b></p>
+          <div style={{ display: 'grid', gap: 6 }}>
+            <label style={{ display: 'flex', gap: 8, alignItems: 'center' }}><input type="checkbox" checked={consent} onChange={(e) => setConsent(e.target.checked)} style={{ width: 20, minHeight: 20 }} /> Everyone in this recording agreed to be recorded (required)</label>
+            <label style={{ display: 'flex', gap: 8, alignItems: 'center' }}><input type="checkbox" checked={shareQ} onChange={(e) => setShareQ(e.target.checked)} style={{ width: 20, minHeight: 20 }} /> Add the interviewer's questions to the {job?.company || 'company'} question bank (anonymized, no answers)</label>
+            <label style={{ display: 'flex', gap: 8, alignItems: 'center' }}><input type="checkbox" checked={shareA} onChange={(e) => setShareA(e.target.checked)} style={{ width: 20, minHeight: 20 }} /> Share my strongest answers anonymously as examples for members in my domain</label>
+          </div>
         </>}
         <div className="row"><button className="btn" onClick={analyze}>Analyze with AI</button><span className="busy">{busy}</span></div>
         {result && <div className="card pad"><Feedback f={result.feedback} m={result.metrics} /></div>}
