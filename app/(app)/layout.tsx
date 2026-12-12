@@ -12,7 +12,13 @@ export default async function AppLayout({ children }: { children: React.ReactNod
     <MemberProvider value={{ id: user.id, email: user.email || '', profile, active }}>
       <div className="app">
         <Nav />
-        <main>{children}</main>
+        <main>
+          <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 8, alignItems: 'baseline', marginBottom: 6, fontSize: 15 }}>
+            <b>Signed in as {profile?.full_name || user.email}</b>
+            {profile?.function_group && <span className="busy">· {profile.function_group}</span>}
+          </div>
+          {children}
+        </main>
       </div>
     </MemberProvider>
   );
