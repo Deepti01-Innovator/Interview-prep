@@ -1,3 +1,6 @@
 {
-  "crons": [{ "path": "/api/cron/refresh-questions", "schedule": "17 9 * * 1" }]
+  "crons": [
+    { "path": "/api/cron/refresh-questions", "schedule": "17 9 * * 1" },
+    { "path": "/api/cron/job-feed", "schedule": "*/10 * * * *" }
+  ]
 }

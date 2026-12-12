@@ -23,7 +23,7 @@ export default function Feedback({ f, m }: { f: any; m?: any }) {
         <div><h4>What went well</h4><ul className="tip">{(f.strengths || []).map((x: string, i: number) => <li key={i}>{x}</li>)}</ul></div>
         <div><h4>Fix next time</h4><ul className="tip">{(f.improvements || []).map((x: string, i: number) => <li key={i}>{x}</li>)}</ul></div>
       </div>
-      {!!f.questions?.length && <div><h4>Question by question</h4><div className="list">{f.questions.map((q: any, i: number) => <div key={i} className="card pad"><b>{q.question}</b> <span className={`score ${sc(q.score)}`}>{Number(q.score) || 0}</span><br /><small className="busy">{q.feedback}</small></div>)}</div></div>}
+      {!!f.questions?.length && <div><h4>Question by question</h4><div className="list">{f.questions.map((q: any, i: number) => <div key={i} className="card pad"><b>{q.question}</b> <span className={`score ${sc(q.score)}`}>{Number(q.score) || 0}</span><br /><small className="busy">{q.feedback}</small>{q.better && <div style={{ marginTop: 6, fontSize: 14 }}><b>Better answer:</b> {q.better}</div>}</div>)}</div></div>}
       {f.stronger && <div><h4>A stronger answer would</h4><p style={{ margin: 0, whiteSpace: 'pre-line' }}>{f.stronger}</p></div>}
     </div>
   );

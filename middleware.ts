@@ -1,7 +1,7 @@
 import { createServerClient } from '@supabase/ssr';
 import { NextResponse, type NextRequest } from 'next/server';
 
-const APP = ['/dashboard', '/network', '/interview', '/stories', '/questions', '/resume', '/billing', '/profile', '/welcome'];
+const APP = ['/pipeline', '/jobs', '/mock', '/coding', '/dashboard', '/network', '/interview', '/stories', '/questions', '/resume', '/billing', '/profile', '/welcome'];
 
 // Sign-up flow, enforced on every page:
 //   1. not signed in            -> /login   (Google or Apple)

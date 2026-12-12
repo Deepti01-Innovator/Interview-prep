@@ -5,12 +5,16 @@ import { supabaseBrowser } from '@/lib/supabase/client';
 
 const LINKS: [string, string, boolean?][] = [
   ['/dashboard', 'Application tracker'],
+  ['/pipeline', 'Pipeline'],
+  ['/jobs', 'Jobs'],
   ['/network', 'Network'],
   ['/resume', 'Resume'],
   ['#', 'Interview'],
   ['/interview', 'Interview prep', true],
   ['/stories', 'Master story builder', true],
   ['/questions', 'Question bank', true],
+  ['/mock', 'AI mock interview', true],
+  ['/coding', 'Coding and exercises', true],
   ['#', 'Account'],
   ['/profile', 'Profile', true],
   ['/billing', 'Membership', true],

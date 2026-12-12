@@ -48,6 +48,9 @@ export default function Resume() {
           {out && <div className="card pad" style={{ display: 'grid', gap: 14 }}>
             <div className="row" style={{ gap: 16 }}><div><span className="lbl">Match</span><div className="big"><span className={`score ${sc(out.match)}`} style={{ fontSize: 'inherit', padding: '2px 10px' }}>{Number(out.match) || 0}</span></div></div><p style={{ flex: '1 1 240px', margin: 0 }}>{out.verdict}</p></div>
             {!!out.from_interviews?.length && <div><h4>Taken from your real interviews and stories</h4><ul className="tip">{out.from_interviews.map((x: string, k: number) => <li key={k}>{x}</li>)}</ul></div>}
+            {out.company_insight && <div><h4>What this company values</h4><p style={{ margin: 0 }}>{out.company_insight}</p></div>}
+            {!!out.variants?.length && <div><h4>Three ways to pitch yourself</h4><div className="grid">{out.variants.map((x: any, k: number) => <div key={k} className="card pad" style={{ background: 'var(--side)' }}><b>{x.name}</b><br />{x.summary}</div>)}</div></div>}
+            {!!out.suggestions?.length && <div><h4>Make it more real for this company</h4><ul className="tip">{out.suggestions.map((t: string, k: number) => <li key={k}>{t}</li>)}</ul></div>}
             <div><h4>Tailored summary</h4><p style={{ margin: 0 }}>{out.summary}</p></div>
             <div><h4>Rewritten bullets</h4><div className="grid">{(out.bullets || []).map((b: any, k: number) => <div key={k} className="card pad" style={{ background: 'var(--side)' }}><s className="busy">{b.before}</s><br /><b>{b.after}</b></div>)}</div></div>
             <div className="grid"><div><h4>Keywords to add, if true</h4><div className="chips">{(out.missing_keywords || []).map((k: string) => <span key={k} className="chip">{k}</span>)}</div></div><div><h4>Improvements</h4><ul className="tip">{(out.tips || []).map((t: string, k: number) => <li key={k}>{t}</li>)}</ul></div></div>

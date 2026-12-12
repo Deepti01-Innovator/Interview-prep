@@ -1,26 +1,32 @@
 import { NextResponse } from 'next/server';
 import { askJSON, requirePaidMember, clip } from '@/lib/ai';
+import { saveQuestions } from '@/lib/qbank';
 
-// Company + role prep that always covers the role AND one level above it.
+const ROUNDS = ['Recruiter screen', 'Hiring manager 1', 'Hiring manager 2', 'Hiring manager 3', 'Panel', 'Case study / live exercise'];
+
+// Round-by-round prep for a company + role, always including questions one level above the role.
 export async function POST(req: Request) {
   const g = await requirePaidMember();
   if (g.error) return g.error;
   const { profile } = g.member;
   const b = await req.json();
-  const co = clip(b.company, 120).trim();
-  const role = clip(b.role, 160).trim();
+  const co = clip(b.company, 120).trim(), role = clip(b.role, 160).trim();
   if (!co || !role) return NextResponse.json({ error: 'Enter a company and a role' }, { status: 400 });
+  const technical = /engineer|developer|software|data scientist|sre|devops|\bml\b/i.test(role);
   try {
-    const v = await askJSON(`You are an expert interview coach who knows how large companies hire${profile?.function_group ? ` in ${profile.function_group}` : ''}.
-The candidate is interviewing for "${role}" at ${co}. Prepare them for that role AND for exactly one level above it, so they come across as ready to grow. Examples: Financial Analyst -> Finance Manager, Senior Analyst -> Manager, Software Engineer -> Senior Software Engineer, Manager -> Senior Manager or Director.
-Use what is generally known about ${co}: business model, segments, how it makes money, and how its interviews usually run. Don't invent specific recent numbers or news.
+    const v: any = await askJSON(`You are an expert interview coach who knows how large companies hire${profile?.function_group ? ` in ${profile.function_group}` : ''}.
+The candidate is interviewing for "${role}" at ${co}. Build a round-by-round prep plan, with questions for the role AND for exactly one level above it (for example Financial Analyst -> Finance Manager).
+Rounds: ${ROUNDS.join('; ')}. Hiring manager 1 is fit and experience, 2 is functional or technical depth, 3 is senior leadership, judgment and scope.
+${technical ? 'This is a technical role: the live exercise is a coding problem.' : 'For the live exercise, give a realistic case study or modeling exercise.'}
+Use what is generally known about ${co}. Don't invent specific recent numbers or news.
 JSON shape:
-{"next_level":"title",
-"company":{"business":"2 sentences","what_matters":["3 items"],"process":"1-2 sentences on the usual interview loop","culture":"1 sentence"},
-"levels":[{"title":"${role}","focus":"1 sentence","skills":["4"],"questions":[{"q":"...","type":"Behavioral|Technical|Case","why":"..."}]},
-          {"title":"next level","focus":"1 sentence","skills":["4"],"questions":[{"q":"...","type":"Behavioral|Technical|Case|Leadership","why":"..."}]}],
-"step_up":["4 ways to show next-level readiness"],"stories":["3 master stories to have ready"],"ask_them":["3 questions to ask"]}
-Give 6 questions per level, specific to ${co} and the role.`, { maxTokens: 4000 });
+{"next_level":"title","company":{"business":"2 sentences","what_matters":["3"],"process":"1-2 sentences","culture":"1 sentence"},
+"rounds":[{"round":"one of the round names","who":"who runs it","purpose":"one sentence","questions":[{"q":"...","type":"Behavioral|Technical|Case|Leadership","level":"role|one level up","why":"..."}]}],
+"exercise":{"title":"...","prompt":"full prompt with any data","deliverable":"...","time":"minutes","evaluation":["4"]},
+"step_up":["4"],"stories":["3"],"ask_them":["3"]}
+Give 5 questions per round, at least 2 one level up in the hiring manager and panel rounds.`, { maxTokens: 6000 });
+    // Feed the company bank so it keeps growing
+    await saveQuestions(co, role, profile?.function_group || null, (v.rounds || []).flatMap((r: any) => (r.questions || []).map((q: any) => ({ question: q.q, category: q.type, level: q.level, source: 'ai' as const }))));
     return NextResponse.json(v);
   } catch {
     return NextResponse.json({ error: 'AI request failed, try again' }, { status: 502 });

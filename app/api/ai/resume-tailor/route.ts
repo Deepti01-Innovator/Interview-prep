@@ -28,7 +28,7 @@ Resume:
 ${resume}
 </resume>
 Never invent experience, employers, numbers or credentials. Only reword, reorder and emphasize, using the resume and the evidence; where a number would help but is missing, write [add number]. Rewrite the 5-7 bullets that matter most.
-JSON shape: {"match":0-100,"verdict":"one sentence","summary":"2-3 sentence tailored summary","bullets":[{"before":"...","after":"..."}],"missing_keywords":["..."],"tips":["3 improvements"],"from_interviews":["facts taken from their interviews or stories, each saying where it came from"]}`, { maxTokens: 4000 });
+JSON shape: {"match":0-100,"verdict":"one sentence","summary":"2-3 sentence tailored summary","bullets":[{"before":"...","after":"..."}],"missing_keywords":["..."],"tips":["3 improvements"],"from_interviews":["facts taken from their interviews or stories, each saying where it came from"],"company_insight":"what this company values right now and how the resume should reflect it","variants":[{"name":"Impact-led","summary":"..."},{"name":"Leadership-led","summary":"..."},{"name":"Domain-depth","summary":"..."}],"suggestions":["4 ways to make it more real and specific for this company"]}`, { maxTokens: 4000 });
     return NextResponse.json(v);
   } catch {
     return NextResponse.json({ error: 'AI request failed, try again' }, { status: 502 });
