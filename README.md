@@ -3,7 +3,7 @@
 A members-only referral network grouped by function, with AI interview coaching.
 
 - **Launch pricing**: free for 3 months, then $200 a month, as a 1-year membership (3 free + 9 paid months). A card is collected up front and Stripe charges automatically when the free months end. Change it with `FREE_TRIAL_DAYS` and `MEMBERSHIP_TERM_MONTHS`.
-- **Sign-up flow**: sign in with Google or Apple → start the free 3 months (one plan) → choose your domain → dashboard and questions set up for that domain. Every page enforces this order.
+- **Sign-up flow**: sign in with Google → start the free 3 months (one plan) → choose your domain → dashboard and questions set up for that domain. Every page enforces this order.
 - **Referral network**: members see only paying members in their own function group (Finance, Tech / Engineering, Operations, …). The database enforces this with Row Level Security, so it can't be bypassed from the browser.
 - **$200/month membership** through Stripe Checkout. Stripe webhooks switch access on and off automatically; members manage cards and cancel in the Stripe portal.
 - **Referral requests**: ask a member for a referral (with an AI-drafted message). They accept, decline or mark it referred.
@@ -41,8 +41,8 @@ Stack: Next.js 14 (App Router), Supabase (auth, Postgres, storage), Stripe, Anth
 5. To make yourself an admin (sees every group, never paywalled), run:
    `update profiles set is_admin = true where id = (select id from auth.users where email = 'you@example.com');`
 
-### 1b. Google and Apple sign-in
-Members sign in only with Google or Apple. In Supabase go to **Authentication → Providers**:
+### 1b. Google sign-in
+Members sign in with Google. (Apple sign-in can be added later: it needs a paid Apple Developer account and a button on the login page.) In Supabase go to **Authentication → Providers**:
 - **Google**: create an OAuth client in Google Cloud Console (APIs & Services → Credentials → OAuth client ID, type "Web application"). Add the callback URL Supabase shows you as an authorized redirect URI, then paste the client ID and secret into Supabase.
 - **Apple**: needs a paid Apple Developer account. Create a Services ID with "Sign in with Apple", add the Supabase callback URL as a return URL, create a Sign in with Apple key, and paste the Services ID, Team ID, Key ID and key into Supabase.
 
