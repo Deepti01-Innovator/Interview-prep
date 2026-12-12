@@ -4,7 +4,7 @@ import { usePathname } from 'next/navigation';
 import { supabaseBrowser } from '@/lib/supabase/client';
 
 const LINKS: [string, string, boolean?][] = [
-  ['/dashboard', 'Application tracker'],
+  ['/dashboard', 'Home'],
   ['/pipeline', 'Pipeline'],
   ['/jobs', 'Jobs'],
   ['/network', 'Network'],
