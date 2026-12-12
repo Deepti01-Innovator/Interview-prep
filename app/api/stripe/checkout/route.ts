@@ -21,7 +21,12 @@ export async function POST() {
     customer,
     line_items: [{ price: process.env.STRIPE_PRICE_ID!, quantity: 1 }],
     client_reference_id: user.id,
-    subscription_data: { metadata: { user_id: user.id } },
+    payment_method_collection: 'always',
+    subscription_data: {
+      metadata: { user_id: user.id },
+      // Launch offer: first 3 months free, then $200 a month
+      trial_period_days: Number(process.env.FREE_TRIAL_DAYS ?? 90) || undefined,
+    },
     allow_promotion_codes: true,
     success_url: `${siteUrl()}/billing?success=1`,
     cancel_url: `${siteUrl()}/billing?canceled=1`,

@@ -24,18 +24,18 @@ export default function Billing() {
 
   return (
     <>
-      <div className="ph">{!m.active && <span className="lbl">Step 2 of 3 · Membership</span>}<h1>{m.active ? 'Membership' : 'Start your membership'}</h1><p>One plan, $200 billed every month. The referral network is the main benefit.</p></div>
+      <div className="ph">{!m.active && <span className="lbl">Step 2 of 3 · Membership</span>}<h1>{m.active ? 'Membership' : 'Start your membership'}</h1><p>Free for 3 months, then $200 a month. A 1-year membership; the referral network is the main benefit.</p></div>
       {note && <p className="warn">{note}</p>}
       <div className="card" style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit,minmax(280px,1fr))', overflow: 'hidden' }}>
         <div style={{ background: 'var(--pink)', color: '#fff', padding: 26, display: 'grid', gap: 8, alignContent: 'start' }}>
           <b style={{ opacity: 0.9 }}>Offerpath Member</b>
           <h2 style={{ fontSize: 'clamp(28px,4vw,40px)', fontWeight: 800 }}>Get referred, not filtered out</h2>
-          <div style={{ fontSize: 56, fontWeight: 800, lineHeight: 1 }}>$200<small style={{ fontSize: 18, fontWeight: 600 }}> / month</small></div>
-          <span>Cancel anytime</span>
+          <div style={{ fontSize: 56, fontWeight: 800, lineHeight: 1 }}>Free<small style={{ fontSize: 18, fontWeight: 600 }}> for 3 months</small></div>
+          <span>Then $200 a month · 1-year membership (3 free + 9 paid months). No charge until your free months end.</span>
           <div className="row" style={{ marginTop: 10 }}>
             {m.active
               ? <button className="btn" style={{ background: '#fff', color: 'var(--pink)' }} disabled={busy} onClick={() => go('/api/stripe/portal')}>Manage billing</button>
-              : <button className="btn" style={{ background: '#fff', color: 'var(--pink)' }} disabled={busy} onClick={() => go('/api/stripe/checkout')}>{busy ? 'Opening checkout…' : 'Join for $200 a month'}</button>}
+              : <button className="btn" style={{ background: '#fff', color: 'var(--pink)' }} disabled={busy} onClick={() => go('/api/stripe/checkout')}>{busy ? 'Opening checkout…' : 'Start 3 months free'}</button>}
           </div>
           {err && <p style={{ margin: 0 }}>{err}</p>}
         </div>
@@ -50,7 +50,7 @@ export default function Billing() {
             <li>Question bank, sample resumes and AI resume tailoring</li>
           </ul>
           <p className="busy" style={{ marginTop: 14 }}>
-            {m.active ? `Your membership is active${sub?.current_period_end ? ` and renews ${fmtDate(sub.current_period_end)}` : ''}.` : sub?.status && sub.status !== 'inactive' ? `Status: ${sub.status}.` : 'You are not a member yet.'}
+            {m.active ? (sub?.status === 'trialing' ? `You're in your free months${sub?.current_period_end ? `; the first $200 charge is on ${fmtDate(sub.current_period_end)}` : ''}.` : `Your membership is active${sub?.current_period_end ? ` and renews ${fmtDate(sub.current_period_end)}` : ''}.`) : sub?.status && sub.status !== 'inactive' ? `Status: ${sub.status}.` : 'You are not a member yet.'}
           </p>
         </div>
       </div>

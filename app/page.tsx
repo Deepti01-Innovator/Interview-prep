@@ -19,7 +19,7 @@ export default function Home() {
         <div style={{ maxWidth: 1100, margin: '0 auto', display: 'grid', gap: 18 }}>
           <h1 style={{ fontSize: 'clamp(36px,6vw,64px)', fontWeight: 800, letterSpacing: '-.02em', maxWidth: 780 }}>Network yourself.</h1>
           <p style={{ fontSize: 19, maxWidth: 620, margin: 0, opacity: 0.95 }}>A members-only network of people in your function who can refer you, plus AI coaching for every interview.</p>
-          <div className="row"><Link className="btn" href="/login?next=/billing" style={{ background: '#fff', color: 'var(--pink)' }}>Join for $200 a month</Link><span>Cancel anytime</span></div>
+          <div className="row"><Link className="btn" href="/login?next=/billing" style={{ background: '#fff', color: 'var(--pink)' }}>Start 3 months free</Link><span>Then $200 a month · 1-year membership</span></div>
         </div>
       </section>
       <section style={{ maxWidth: 1100, margin: '0 auto', padding: '48px clamp(16px,4vw,48px)' }}>

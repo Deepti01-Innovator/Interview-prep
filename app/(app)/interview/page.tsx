@@ -3,6 +3,7 @@ import { useEffect, useRef, useState } from 'react';
 import { supabaseBrowser } from '@/lib/supabase/client';
 import { useMember, Paid, api, sc, fmtDate } from '@/components/member';
 import Feedback from '@/components/Feedback';
+import RolePrep from '@/components/RolePrep';
 
 export default function Interview() {
   const m = useMember();
@@ -74,6 +75,8 @@ export default function Interview() {
       </div>
 
       <Paid what="AI interview coaching">
+        {jobs.length > 0 && <RolePrep jobs={jobs} onPractice={(q, h) => { setQuestion(q); setHint(h); document.getElementById('studio')?.scrollIntoView({ behavior: 'smooth' }); }} />}
+        {!jobs.length && <RolePrep jobs={[]} onPractice={(q, h) => { setQuestion(q); setHint(h); document.getElementById('studio')?.scrollIntoView({ behavior: 'smooth' }); }} />}
         <Generator role={role} onPractice={(q, h) => { setQuestion(q); setHint(h); document.getElementById('studio')?.scrollIntoView({ behavior: 'smooth' }); }} />
         <Studio role={role} jobId={jobId} uid={m.id} question={question} setQuestion={setQuestion} hint={hint} setHint={setHint} onSaved={(s) => setHist([s, ...hist])} />
         <Patterns />

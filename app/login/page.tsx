@@ -44,7 +44,7 @@ export default function Login() {
             {busy === 'apple' ? 'Opening Apple…' : 'Continue with Apple'}
           </button>
           {err && <p className="err" style={{ margin: 0 }}>{err}</p>}
-          <p className="busy" style={{ margin: 0, fontSize: 13 }}>Next: start your $200 a month membership, then choose your domain.</p>
+          <p className="busy" style={{ margin: 0, fontSize: 13 }}>Next: start your membership, free for 3 months, then choose your domain.</p>
         </div>
       </section>
     </div>

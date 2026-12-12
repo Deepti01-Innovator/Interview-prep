@@ -2,10 +2,12 @@
 
 A members-only referral network grouped by function, with AI interview coaching.
 
-- **Sign-up flow**: sign in with Google or Apple → pay $200 a month (one plan) → choose your domain → dashboard and questions set up for that domain. Every page enforces this order.
+- **Launch pricing**: free for 3 months, then $200 a month, as a 1-year membership (3 free + 9 paid months). A card is collected up front and Stripe charges automatically when the free months end. Change it with `FREE_TRIAL_DAYS` and `MEMBERSHIP_TERM_MONTHS`.
+- **Sign-up flow**: sign in with Google or Apple → start the free 3 months (one plan) → choose your domain → dashboard and questions set up for that domain. Every page enforces this order.
 - **Referral network**: members see only paying members in their own function group (Finance, Tech / Engineering, Operations, …). The database enforces this with Row Level Security, so it can't be bypassed from the browser.
 - **$200/month membership** through Stripe Checkout. Stripe webhooks switch access on and off automatically; members manage cards and cancel in the Stripe portal.
 - **Referral requests**: ask a member for a referral (with an AI-drafted message). They accept, decline or mark it referred.
+- **Role prep, one level up**: name a company and role (Financial Analyst at Google) and get a company brief plus questions for that role and the level above it (Finance Manager), with ways to show next-level readiness.
 - **Interview prep**: prep plans per job, AI question sets, **Surprise question**, **Ask me something similar**, and AI scoring of typed or spoken answers and of uploaded interview recordings (transcribed with Deepgram), including camera-presence notes from video frames.
 - **Master story builder**: 9 weighted dimensions rated 0–4, score bands, and gates that a story must clear before it can be saved as final. Scores are computed on the server, so users can't edit their way to "final".
 - **Question bank** (45 original questions), **sample resumes** and an **AI resume tailor**.

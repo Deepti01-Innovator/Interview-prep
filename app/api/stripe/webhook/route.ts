@@ -37,7 +37,18 @@ export async function POST(req: Request) {
       if (cs.subscription) await save(await stripe().subscriptions.retrieve(cs.subscription as string));
       break;
     }
-    case 'customer.subscription.created':
+    case 'customer.subscription.created': {
+      const s = event.data.object as Stripe.Subscription;
+      // 1-year membership: 3 free months + 9 paid, then it ends unless the member re-joins.
+      const months = Number(process.env.MEMBERSHIP_TERM_MONTHS ?? 12);
+      if (months > 0 && !s.cancel_at) {
+        const end = new Date(s.start_date * 1000);
+        end.setMonth(end.getMonth() + months);
+        const updated = await stripe().subscriptions.update(s.id, { cancel_at: Math.floor(end.getTime() / 1000) });
+        await save(updated);
+      } else await save(s);
+      break;
+    }
     case 'customer.subscription.updated':
     case 'customer.subscription.deleted':
       await save(event.data.object as Stripe.Subscription);
