@@ -28,12 +28,12 @@ export default function Home() {
   const recent = practice.slice(0, 5);
   const avg = recent.length ? Math.round(recent.reduce((a, p) => a + p.score, 0) / recent.length) : null;
   const finals = stories.filter((s) => s.is_final).length;
-  const steps: [boolean, string, string, string][] = [
-    [!!m.profile?.resume_path, 'Upload your resume', '/profile', 'Upload'],
-    [jobs.length > 0, 'Add a job you want', '/jobs', 'Add'],
-    [jobs.some((j) => j.fit || j.cover_letter || j.app_pack), 'Check your fit for a job', '/jobs', 'Check'],
-    [stories.length > 0, 'Write your first interview story', '/stories', 'Write'],
-    [practice.length > 0, 'Do a practice interview', '/mock', 'Start'],
+  const steps: [boolean, string, string, string, string][] = [
+    [!!m.profile?.resume_path, 'Upload your resume', '/profile', 'Upload', 'Update'],
+    [jobs.length > 0, 'Add a job you want', '/jobs', 'Add', 'Add another'],
+    [jobs.some((j) => j.fit || j.cover_letter || j.app_pack), 'Check your fit for a job', '/jobs', 'Check', 'Check another'],
+    [stories.length > 0, 'Write your first interview story', '/stories', 'Write', 'Write another'],
+    [practice.length > 0, 'Do a practice interview', '/mock', 'Start', 'Practice again'],
   ];
   const done = steps.filter((s) => s[0]).length;
   const tiles: [string, string, string][] = [
@@ -48,13 +48,13 @@ export default function Home() {
       <span className="lbl">{new Date().toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric' })}</span>
       <h1 style={{ fontSize: 'clamp(26px,3vw,34px)', fontWeight: 800, margin: '2px 0 20px' }}>Good {hour < 12 ? 'morning' : hour < 18 ? 'afternoon' : 'evening'}{name ? `, ${name}` : ''}</h1>
 
-      {d && done < steps.length && <div className="card pad" style={{ marginBottom: 18 }}>
-        <h2 style={{ fontSize: 17, fontWeight: 800, marginBottom: 6 }}>Your next steps <small className="busy">· {done} of {steps.length} done</small></h2>
-        {steps.map(([ok, label, href, cta], i) => (
+      {d && <div className="card pad" style={{ marginBottom: 18 }}>
+        <h2 style={{ fontSize: 17, fontWeight: 800, marginBottom: 6 }}>{done === steps.length ? 'Keep going' : 'Your next steps'} <small className="busy">· {done} of {steps.length} done</small></h2>
+        {steps.map(([ok, label, href, cta, again], i) => (
           <Link key={label} href={href} className="row" style={{ padding: '10px 4px', borderTop: i ? '1px solid var(--line)' : 0, textDecoration: 'none', color: 'var(--ink)' }}>
             <span style={{ width: 26, height: 26, borderRadius: '50%', display: 'grid', placeItems: 'center', fontWeight: 800, fontSize: 14, border: ok ? 0 : '2px solid var(--line)', background: ok ? 'var(--pink)' : 'transparent', color: ok ? '#fff' : 'inherit' }}>{ok ? '✓' : i + 1}</span>
-            <span style={{ flex: 1, color: ok ? 'var(--mute)' : undefined, textDecoration: ok ? 'line-through' : undefined }}>{label}</span>
-            {!ok && <b style={{ color: 'var(--pink)', fontSize: 14 }}>{cta} →</b>}
+            <span style={{ flex: 1 }}>{label}</span>
+            <b style={{ color: 'var(--pink)', fontSize: 14 }}>{ok ? again : cta} →</b>
           </Link>
         ))}
       </div>}
