@@ -1,20 +1,24 @@
 import { NextResponse } from 'next/server';
-import { askJSON, requirePaidMember, clip } from '@/lib/ai';
+import { requirePaidMember } from '@/lib/ai';
+import { readJob, JobLinkError } from '@/lib/readjob';
 
-// Imports a job from pasted posting text (from LinkedIn, a company site or any job board).
+// Imports a job from a pasted link (company careers page, Greenhouse, Lever, Ashby, Workday, most job boards)
+// or from pasted posting text. LinkedIn links need the posting text or the browser extension.
 export async function POST(req: Request) {
   const g = await requirePaidMember();
   if (g.error) return g.error;
-  const b = await req.json();
-  const text = clip(b.text, 15000).trim();
-  if (text.split(/\s+/).length < 30) return NextResponse.json({ error: 'Paste the full posting text' }, { status: 400 });
+  const b = await req.json().catch(() => ({}));
   try {
-    const v: any = await askJSON(`Extract the job from this posting text. Use only what it says.\n<posting>\n${text}\n</posting>\nJSON shape: {"title":"...","company":"...","location":"location or Remote, or empty","jd":"responsibilities and requirements, up to 400 words"}`, { maxTokens: 1200 });
-    if (!v.title || !v.company) return NextResponse.json({ error: "Couldn't find the title and company" }, { status: 400 });
-    const url = typeof b.url === 'string' && b.url.startsWith('https://') ? b.url.slice(0, 1000) : '';
-    const { data } = await g.member.sb.from('jobs').insert({ title: clip(v.title, 200), company: clip(v.company, 120), location: clip(v.location, 160), jd: clip(v.jd, 12000), url, status: 'Interested', stage: 'Interested' }).select().single();
+    const j = await readJob({ url: b.url, text: b.text });
+    const { data, error } = await g.member.sb.from('jobs').insert({
+      title: j.title, company: j.company, location: j.location, jd: j.jd, url: j.url, apply_url: j.apply_url,
+      salary: j.salary, employment_type: j.employment_type, seniority: j.seniority, skills: j.skills, posted_on: j.posted_on,
+      status: 'Interested', stage: 'Interested',
+    }).select().single();
+    if (error) return NextResponse.json({ error: 'Could not save the job' }, { status: 500 });
     return NextResponse.json({ job: data });
-  } catch {
-    return NextResponse.json({ error: 'AI request failed, try again' }, { status: 502 });
+  } catch (e) {
+    if (e instanceof JobLinkError) return NextResponse.json({ error: e.message }, { status: 400 });
+    return NextResponse.json({ error: "Couldn't read that posting. Try again, or paste the posting text." }, { status: 502 });
   }
 }

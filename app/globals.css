@@ -79,3 +79,6 @@ main{padding:20px clamp(16px,3vw,36px) 60px;max-width:1400px;width:100%}
 @keyframes avtalk{from{transform:scaleY(.3)}to{transform:scaleY(1.15)}}
 @keyframes avblink{0%,95%,100%{transform:scaleY(1)}97%{transform:scaleY(.1)}}
 @keyframes avnod{50%{transform:translateY(1.5px) rotate(-1deg)}}
+
+.note { background: var(--side); border-left: 3px solid var(--pink); border-radius: 8px; padding: 10px 12px; font-size: 14px; line-height: 1.5; }
+button.link { background: none; border: 0; padding: 4px 0; color: var(--pink); font-weight: 600; cursor: pointer; min-height: 0; }

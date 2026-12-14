@@ -150,18 +150,25 @@ function ImportJob({ onAdded }: { onAdded: (j: any) => void }) {
   const [text, setText] = useState('');
   const [url, setUrl] = useState('');
   const [busy, setBusy] = useState('');
+  const [working, setWorking] = useState(false);
+  const [showText, setShowText] = useState(false);
+  const linkedin = /linkedin\.com|lnkd\.in/i.test(url);
+  const enoughText = text.trim().split(/\s+/).length >= 30;
   const go = async () => {
-    setBusy('Reading the posting…');
-    try { const r = await api('/api/ai/import-job', { text, url }); onAdded(r.job); setText(''); setUrl(''); setBusy(`Imported ${r.job.title} at ${r.job.company}.`); }
-    catch (e: any) { setBusy(e.message); }
+    setWorking(true); setBusy(url ? 'Reading the posting from the link…' : 'Reading the posting…');
+    try { const r = await api('/api/ai/import-job', { text: showText ? text : '', url }); onAdded(r.job); setText(''); setUrl(''); setShowText(false); setBusy(`Added ${r.job.title} at ${r.job.company}, with the full job description.`); }
+    catch (e: any) { setBusy(e.message); if (/paste/i.test(e.message)) setShowText(true); }
+    setWorking(false);
   };
   return (
     <div className="card pad" style={{ display: 'grid', gap: 10, marginBottom: 16 }}>
-      <b style={{ fontSize: 17 }}>Import a job from any posting</b>
-      <p className="busy" style={{ margin: 0 }}>Copy the posting text from LinkedIn, a company site or any job board and paste it here, or use the browser extension's "Save this job" button on the posting itself.</p>
-      <textarea value={text} onChange={(e) => setText(e.target.value)} placeholder="Paste the job posting text" style={{ minHeight: 110 }} />
-      <input type="url" value={url} onChange={(e) => setUrl(e.target.value)} placeholder="Posting link (optional, https://…)" />
-      <div className="row"><button className="btn" onClick={go} disabled={text.trim().split(/\s+/).length < 30}>Import job</button><span className="busy">{busy}</span></div>
+      <b style={{ fontSize: 17 }}>Add a job from a link</b>
+      <p className="busy" style={{ margin: 0 }}>Paste the link to any job posting: a company careers page, Greenhouse, Lever, Ashby, Workday or most job boards. We fill in the title, company, location, pay, job type, level, skills and the full job description.</p>
+      <input type="url" value={url} onChange={(e) => setUrl(e.target.value.trim())} placeholder="https://… job posting link" />
+      {linkedin && <div className="note">LinkedIn doesn't allow other websites to read its pages. On the LinkedIn posting, click the Offerpath browser extension and "Save this job", or copy the posting text into the box below. If it says "Apply on company website", paste that link instead.</div>}
+      {(showText || linkedin) ? <textarea value={text} onChange={(e) => setText(e.target.value)} placeholder="Paste the job posting text" style={{ minHeight: 110 }} />
+        : <button className="link" style={{ justifySelf: 'start' }} onClick={() => setShowText(true)}>Or paste the posting text instead</button>}
+      <div className="row"><button className="btn" onClick={go} disabled={working || (linkedin ? !enoughText : !url && !enoughText)}>{working ? 'Reading…' : 'Add job'}</button><span className="busy" role="status">{busy}</span></div>
     </div>
   );
 }

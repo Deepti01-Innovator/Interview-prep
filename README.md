@@ -37,7 +37,7 @@ Stack: Next.js 14 (App Router), Supabase (auth, Postgres, storage), Stripe, Anth
 
 ### 1. Supabase
 1. Create a project at supabase.com.
-2. **SQL Editor → New query**, paste all of `supabase/schema.sql`, and run it. Then do the same, in order, with `supabase/002_question_bank.sql`, `003_pipeline_jobs.sql`, `004_video_extension.sql`, `006_round_names.sql` and `007_story_fit.sql`. `005_schedule_job_feed.sql` is optional (see 3c).
+2. **SQL Editor → New query**, paste all of `supabase/schema.sql`, and run it. Then do the same, in order, with `supabase/002_question_bank.sql`, `003_pipeline_jobs.sql`, `004_video_extension.sql`, `006_round_names.sql`, `007_story_fit.sql` and `008_job_details.sql`. `005_schedule_job_feed.sql` is optional (see 3c).
 3. **Authentication → URL Configuration**: set Site URL to your domain (for example `https://pcapplysense.com`) and add `https://YOUR-DOMAIN/auth/callback` to Redirect URLs. Add `http://localhost:3000/auth/callback` for local testing.
 4. **Project settings → API**: copy the URL, the `anon` key and the `service_role` key.
 5. To make yourself an admin (sees every group, never paywalled), run:
@@ -141,3 +141,13 @@ supabase/schema.sql        tables, Row Level Security, storage
 - Some employers ask candidates to keep interview content confidential. Consider a way for companies or members to request removal of questions (an admin can delete rows in `company_questions`).
 - Consider an email notification when someone receives a referral request (Supabase database webhooks or a service like Resend).
 - Set Anthropic and Deepgram usage limits in their consoles.
+
+## Adding a job from a link
+
+Members paste a job link on the Jobs page. `lib/readjob.ts` reads it:
+
+- Greenhouse, Lever, Ashby and Workday links are read through each platform's public job API.
+- Other careers pages and job boards are read through the page's schema.org JobPosting data, or else its text, with AI pulling out the fields.
+- It fills in the title, company, location, pay, job type, level, skills, posted date, apply link and the full job description.
+- LinkedIn links are not read, because LinkedIn's terms forbid it. Members use the browser extension's "Save this job" on the posting, or paste the text.
+- Only public https sites are fetched: private and internal addresses are refused, redirects are re-checked, and pages are capped at 3 MB.

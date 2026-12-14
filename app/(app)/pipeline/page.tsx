@@ -113,6 +113,7 @@ function JobDrawer({ job, rounds, onClose, onMove, onJob, onRounds }: { job: any
           <div><h3 style={{ fontSize: 20 }}>{job.title}</h3><span className="busy">{job.company}{job.location ? ` · ${job.location}` : ''} · applied {fmtDate(job.applied_on)} {job.url?.startsWith('https://') && <a href={job.url} target="_blank" rel="noopener noreferrer">Job posting</a>}</span></div>
           <label><span className="lbl">Current round</span><select value={stageOf(job)} onChange={(e) => onMove(e.target.value)}>{STAGES.map((s) => <option key={s}>{s}</option>)}</select></label>
         </div>
+        <JobDetails job={job} />
         <label><span className="lbl">Job notes</span><textarea defaultValue={job.notes} onBlur={(e) => e.target.value !== job.notes && onJob({ notes: e.target.value })} style={{ minHeight: 60 }} /></label>
         <h4>Rounds</h4>
         {rounds.map((r) => (
@@ -144,6 +145,19 @@ function JobDrawer({ job, rounds, onClose, onMove, onJob, onRounds }: { job: any
         {!rounds.length && <p className="busy" style={{ margin: 0 }}>No rounds yet.</p>}
         <div className="row" style={{ justifyContent: 'space-between' }}><button className="ghost" onClick={add}>+ Add round</button><span className="busy">{busy}</span><button className="btn" onClick={onClose}>Close</button></div>
       </div>
+    </div>
+  );
+}
+
+function JobDetails({ job }: { job: any }) {
+  const facts = [job.salary, job.employment_type, job.seniority && `${job.seniority} level`, job.posted_on && `posted ${fmtDate(job.posted_on)}`].filter(Boolean);
+  if (!facts.length && !job.skills?.length && !job.jd) return null;
+  return (
+    <div style={{ display: 'grid', gap: 8 }}>
+      {!!facts.length && <div className="chips">{facts.map((f: string) => <span key={f} className="chip">{f}</span>)}</div>}
+      {!!job.skills?.length && <div><span className="lbl">Skills they ask for</span><div className="chips" style={{ marginTop: 4 }}>{job.skills.map((s: string) => <span key={s} className="chip">{s}</span>)}</div></div>}
+      {job.jd && <details><summary className="lbl" style={{ cursor: 'pointer' }}>Job description</summary><div style={{ whiteSpace: 'pre-wrap', marginTop: 8, maxHeight: 360, overflow: 'auto', fontSize: 14, lineHeight: 1.55 }}>{job.jd}</div></details>}
+      {job.apply_url?.startsWith('https://') && job.apply_url !== job.url && <a href={job.apply_url} target="_blank" rel="noopener noreferrer">Apply page</a>}
     </div>
   );
 }
