@@ -1,121 +1,80 @@
 'use client';
-import { useEffect, useMemo, useState } from 'react';
-import { supabaseBrowser } from '@/lib/supabase/client';
+import { useEffect, useState } from 'react';
 import Link from 'next/link';
-import { useMember, fmtDate, today } from '@/components/member';
+import { supabaseBrowser } from '@/lib/supabase/client';
+import { useMember } from '@/components/member';
 import { QUESTIONS } from '@/lib/content';
 
-const STATUSES = ['Interested', 'Applied', 'Interviewing', 'Offer', 'Rejected'];
 const TARGET = 10;
 
-export default function Dashboard() {
+// Home: next steps, four big actions, a few numbers, and today's practice for the member's domain.
+export default function Home() {
   const m = useMember();
-  const sb = supabaseBrowser();
-  const [jobs, setJobs] = useState<any[]>([]);
-  const [loaded, setLoaded] = useState(false);
-  const [q, setQ] = useState('');
-  const [fs, setFs] = useState('');
-  const [form, setForm] = useState({ title: '', company: '', location: '', status: 'Applied', applied_on: today(), notes: '' });
+  const [d, setD] = useState<{ jobs: any[]; practice: any[]; stories: any[] } | null>(null);
+  useEffect(() => {
+    const sb = supabaseBrowser();
+    Promise.all([
+      sb.from('jobs').select('id,status,applied_on,fit,cover_letter,app_pack'),
+      sb.from('practice_sessions').select('score,created_at').order('created_at', { ascending: false }).limit(20),
+      sb.from('stories').select('is_final'),
+    ]).then(([j, p, s]) => setD({ jobs: j.data || [], practice: p.data || [], stories: s.data || [] }));
+  }, []);
 
-  const load = async () => {
-    const { data } = await sb.from('jobs').select('*').order('applied_on', { ascending: false });
-    setJobs(data || []);
-    setLoaded(true);
-  };
-  useEffect(() => { load(); }, []);
-
-  const add = async (e: React.FormEvent) => {
-    e.preventDefault();
-    const { data } = await sb.from('jobs').insert(form).select().single();
-    if (data) setJobs([data, ...jobs]);
-    setForm({ ...form, title: '', company: '', location: '', notes: '' });
-  };
-  const patch = async (id: string, change: any) => {
-    setJobs(jobs.map((j) => (j.id === id ? { ...j, ...change } : j)));
-    await sb.from('jobs').update(change).eq('id', id);
-  };
-  const del = async (id: string) => {
-    setJobs(jobs.filter((j) => j.id !== id));
-    await sb.from('jobs').delete().eq('id', id);
-  };
-
-  // Weekly counts for the last 12 weeks
-  const weeks = useMemo(() => {
-    const now = new Date();
-    return Array.from({ length: 12 }, (_, i) => {
-      const end = new Date(now); end.setDate(now.getDate() - 7 * (11 - i));
-      const start = new Date(end); start.setDate(end.getDate() - 7);
-      const n = jobs.filter((j) => { const d = new Date(j.applied_on + 'T12:00:00'); return d > start && d <= end; }).length;
-      return { label: end.toLocaleDateString('en-US', { month: 'short', day: 'numeric' }), n };
-    });
-  }, [jobs]);
-  const last4 = weeks.slice(-4).reduce((a, w) => a + w.n, 0) / 4;
-  const max = Math.max(TARGET, ...weeks.map((w) => w.n));
-  const interviewing = jobs.filter((j) => j.status === 'Interviewing');
-  const shown = jobs.filter((j) => (!fs || j.status === fs) && (!q || `${j.title} ${j.company} ${j.location} ${j.notes}`.toLowerCase().includes(q.toLowerCase())));
   const name = (m.profile?.full_name || '').split(' ')[0];
-  const h = new Date().getHours();
+  const hour = new Date().getHours();
+  const jobs = d?.jobs || [], practice = d?.practice || [], stories = d?.stories || [];
+  const monday = new Date(); monday.setHours(0, 0, 0, 0); monday.setDate(monday.getDate() - ((monday.getDay() + 6) % 7));
+  const week = jobs.filter((j) => new Date(j.applied_on + 'T12:00:00') >= monday).length;
+  const recent = practice.slice(0, 5);
+  const avg = recent.length ? Math.round(recent.reduce((a, p) => a + p.score, 0) / recent.length) : null;
+  const finals = stories.filter((s) => s.is_final).length;
+  const steps: [boolean, string, string, string][] = [
+    [!!m.profile?.resume_path, 'Upload your resume', '/profile', 'Upload'],
+    [jobs.length > 0, 'Add a job you want', '/jobs', 'Add'],
+    [jobs.some((j) => j.fit || j.cover_letter || j.app_pack), 'Check your fit for a job', '/jobs', 'Check'],
+    [stories.length > 0, 'Write your first interview story', '/stories', 'Write'],
+    [practice.length > 0, 'Do a practice interview', '/mock', 'Start'],
+  ];
+  const done = steps.filter((s) => s[0]).length;
+  const tiles: [string, string, string][] = [
+    ['/jobs', 'Find jobs and apply', 'Check your fit, get a cover letter and an application pack.'],
+    ['/pipeline', 'Track my applications', 'See every job by interview round, with notes.'],
+    ['/mock', 'Practice an interview', 'An AI interviewer asks questions and scores you.'],
+    ['/resume', 'Improve my resume', 'Tailor it to a company in a minute.'],
+  ];
 
   return (
     <>
-      <h1 style={{ fontSize: 'clamp(26px,3.4vw,38px)', fontWeight: 800, margin: '4px 0 20px' }}>
-        Good {h < 12 ? 'morning' : h < 18 ? 'afternoon' : 'evening'}{name ? `, ${name}` : ''} <span style={{ color: 'var(--mute)', fontWeight: 600 }}>— here's where you stand.</span>
-      </h1>
-      <div className="grid">
-        <div className="card stat"><span className="lbl">Applications, 12 weeks</span><b>{weeks.reduce((a, w) => a + w.n, 0)}</b><small>{jobs.length} tracked in total</small></div>
-        <div className="card stat"><span className="lbl">Last 4 weeks</span><b>{last4.toFixed(1)}</b><small>per week · target {TARGET}</small></div>
-        <div className="card stat"><span className="lbl">Active interviews</span><b>{interviewing.length}</b><small>{interviewing.map((j) => j.company).join(', ') || 'None yet'}</small></div>
-        <div className="card stat"><span className="lbl">Membership</span><b style={{ fontSize: 22 }}>{m.active ? 'Active' : 'Not active'}</b><small>{m.profile?.function_group || 'Set your function in Profile'}</small></div>
+      <span className="lbl">{new Date().toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric' })}</span>
+      <h1 style={{ fontSize: 'clamp(26px,3vw,34px)', fontWeight: 800, margin: '2px 0 20px' }}>Good {hour < 12 ? 'morning' : hour < 18 ? 'afternoon' : 'evening'}{name ? `, ${name}` : ''}</h1>
+
+      {d && done < steps.length && <div className="card pad" style={{ marginBottom: 18 }}>
+        <h2 style={{ fontSize: 17, fontWeight: 800, marginBottom: 6 }}>Your next steps <small className="busy">· {done} of {steps.length} done</small></h2>
+        {steps.map(([ok, label, href, cta], i) => (
+          <Link key={label} href={href} className="row" style={{ padding: '10px 4px', borderTop: i ? '1px solid var(--line)' : 0, textDecoration: 'none', color: 'var(--ink)' }}>
+            <span style={{ width: 26, height: 26, borderRadius: '50%', display: 'grid', placeItems: 'center', fontWeight: 800, fontSize: 14, border: ok ? 0 : '2px solid var(--line)', background: ok ? 'var(--pink)' : 'transparent', color: ok ? '#fff' : 'inherit' }}>{ok ? '✓' : i + 1}</span>
+            <span style={{ flex: 1, color: ok ? 'var(--mute)' : undefined, textDecoration: ok ? 'line-through' : undefined }}>{label}</span>
+            {!ok && <b style={{ color: 'var(--pink)', fontSize: 14 }}>{cta} →</b>}
+          </Link>
+        ))}
+      </div>}
+
+      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit,minmax(220px,1fr))', gap: 14, marginBottom: 18 }}>
+        {tiles.map(([href, t, s]) => (
+          <Link key={href} href={href} className="card" style={{ padding: 20, display: 'grid', gap: 6, textDecoration: 'none', color: 'var(--ink)' }}>
+            <b style={{ fontSize: 18 }}>{t}</b><span className="busy">{s}</span>
+          </Link>
+        ))}
+      </div>
+
+      <div className="grid" style={{ marginBottom: 18 }}>
+        <div className="card stat"><span className="lbl">This week</span><b>{week}<small style={{ fontSize: 15 }}> / {TARGET}</small></b><small>{week >= TARGET ? 'Weekly target hit' : `${TARGET - week} more to hit target`}</small></div>
+        <div className="card stat"><span className="lbl">Interviews</span><b>{jobs.filter((j) => j.status === 'Interviewing').length}</b><small>active now</small></div>
+        <div className="card stat"><span className="lbl">Practice score</span><b>{avg ?? '–'}</b><small>{avg === null ? 'No practice yet' : `Average of last ${recent.length}`}</small></div>
+        <div className="card stat"><span className="lbl">Final stories</span><b>{finals}<small style={{ fontSize: 15 }}> / 7</small></b><small>{finals >= 7 ? 'Fully prepped' : `${7 - finals} to go`}</small></div>
       </div>
 
       <DomainPanel domain={m.profile?.function_group} />
-
-      <div className="sec"><h2>Weekly applications</h2></div>
-      <div className="card pad">
-        <div style={{ display: 'grid', gridTemplateColumns: `repeat(12,minmax(0,1fr))`, gap: 6, alignItems: 'end', height: 160 }}>
-          {weeks.map((w) => (
-            <div key={w.label} title={`${w.label}: ${w.n}`} style={{ display: 'grid', alignContent: 'end', height: '100%', gap: 4 }}>
-              <div style={{ height: `${(w.n / max) * 130}px`, background: w.n >= TARGET ? 'var(--green)' : 'var(--pink)', borderRadius: 4, minHeight: w.n ? 4 : 0 }} />
-              <small style={{ fontSize: 11, color: 'var(--mute)', textAlign: 'center' }}>{w.label}</small>
-            </div>
-          ))}
-        </div>
-        {last4 < TARGET && loaded && <p className="warn" style={{ marginBottom: 0 }}>Your last 4 weeks averaged <b>{last4.toFixed(1)}</b> a week, below the {TARGET} a week target. Submit <b>{Math.ceil(TARGET - last4)}</b> more this week to get back on pace.</p>}
-      </div>
-
-      <div className="sec"><h2>Add a job</h2></div>
-      <form onSubmit={add} className="card pad grid">
-        <input required placeholder="Job title" value={form.title} onChange={(e) => setForm({ ...form, title: e.target.value })} />
-        <input required placeholder="Company" value={form.company} onChange={(e) => setForm({ ...form, company: e.target.value })} />
-        <input placeholder="Location" value={form.location} onChange={(e) => setForm({ ...form, location: e.target.value })} />
-        <select value={form.status} onChange={(e) => setForm({ ...form, status: e.target.value })}>{STATUSES.map((s) => <option key={s}>{s}</option>)}</select>
-        <input type="date" required value={form.applied_on} onChange={(e) => setForm({ ...form, applied_on: e.target.value })} />
-        <button className="btn">+ Add job</button>
-      </form>
-
-      <div className="sec"><h2>Applications</h2>
-        <div className="row" style={{ flex: '1 1 400px', justifyContent: 'flex-end' }}>
-          <input type="search" placeholder="Search…" value={q} onChange={(e) => setQ(e.target.value)} style={{ maxWidth: 280 }} />
-          <select value={fs} onChange={(e) => setFs(e.target.value)} style={{ maxWidth: 180 }}><option value="">All statuses</option>{STATUSES.map((s) => <option key={s}>{s}</option>)}</select>
-        </div>
-      </div>
-      <div className="card scroll">
-        <table>
-          <thead><tr><th>Job title</th><th>Company</th><th>Location</th><th>Status</th><th>Date applied</th><th>Notes</th><th></th></tr></thead>
-          <tbody>
-            {shown.map((j) => (
-              <tr key={j.id}>
-                <td style={{ color: 'var(--pink)', fontWeight: 700 }}>{j.title}</td><td>{j.company}</td><td>{j.location}</td>
-                <td><select value={j.status} onChange={(e) => patch(j.id, { status: e.target.value })} style={{ minHeight: 34, padding: '4px 8px' }}>{STATUSES.map((s) => <option key={s}>{s}</option>)}</select></td>
-                <td style={{ whiteSpace: 'nowrap' }}>{fmtDate(j.applied_on)}</td>
-                <td><input defaultValue={j.notes} placeholder="Add note…" onBlur={(e) => e.target.value !== j.notes && patch(j.id, { notes: e.target.value })} style={{ border: 0, minWidth: 160 }} /></td>
-                <td><button className="ghost" onClick={() => del(j.id)} aria-label="Delete job">×</button></td>
-              </tr>
-            ))}
-            {loaded && !shown.length && <tr><td colSpan={7} className="empty">No applications yet. Add your first one above.</td></tr>}
-          </tbody>
-        </table>
-      </div>
     </>
   );
 }
@@ -127,10 +86,10 @@ function DomainPanel({ domain }: { domain?: string }) {
   const pick = (a: typeof QUESTIONS, n: number) => (a.length ? Array.from({ length: Math.min(n, a.length) }, (_, i) => a[(day + i * 3) % a.length]) : []);
   const qs = [...pick(QUESTIONS.filter((q) => q.f === domain), 2), ...pick(QUESTIONS.filter((q) => q.f === 'All' && q.c !== 'Ask them'), 1)];
   return (
-    <div className="card pad" style={{ marginTop: 18, display: 'grid', gap: 12 }}>
+    <div className="card pad" style={{ display: 'grid', gap: 12 }}>
       <div className="row" style={{ justifyContent: 'space-between' }}>
         <div><span className="lbl">Your domain</span><h2 style={{ fontSize: 17, fontWeight: 800 }}>{domain} · today's practice</h2></div>
-        <div className="row"><Link className="ghost" href="/questions">All {domain} questions</Link><Link className="ghost" href="/network">{domain} network</Link></div>
+        <Link className="ghost" href="/questions">All {domain} questions</Link>
       </div>
       <div className="grid">
         {qs.map((q) => (

@@ -1,5 +1,5 @@
 import { redirect } from 'next/navigation';
-import Nav from '@/components/Nav';
+import Nav, { SectionTabs } from '@/components/Nav';
 import { MemberProvider } from '@/components/member';
 import { getMember } from '@/lib/supabase/server';
 
@@ -17,6 +17,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
             <b>Signed in as {profile?.full_name || user.email}</b>
             {profile?.function_group && <span className="busy">· {profile.function_group}</span>}
           </div>
+          <SectionTabs />
           {children}
         </main>
       </div>

@@ -3,6 +3,7 @@ import { useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
 import { supabaseBrowser } from '@/lib/supabase/client';
 import { api, fmtDate, today } from '@/components/member';
+import ApplicationsList from '@/components/ApplicationsList';
 
 const STAGES = ['Interested', 'Applied', 'Recruiter', 'HM 1', 'HM 2', 'HM 3', 'Panel', 'Case / exercise', 'Offer', 'Closed'];
 const ROUNDS = ['Recruiter', 'HM 1', 'HM 2', 'HM 3', 'Panel', 'Case / exercise'];
@@ -40,7 +41,6 @@ export default function Pipeline() {
   const titles = useMemo(() => [...new Set(jobs.map((j) => j.title))], [jobs]);
   const stats: [string, string | number][] = [
     ['In pipeline', jobs.filter((j) => !['Interested', 'Closed'].includes(stageOf(j))).length],
-    ...ROUNDS.map((s) => [s, jobs.filter((j) => stageOf(j) === s).length] as [string, number]),
     ['Offers', jobs.filter((j) => stageOf(j) === 'Offer').length],
     ['Round pass rate', passed + failed ? Math.round((passed / (passed + failed)) * 100) + '%' : '–'],
   ];
@@ -48,7 +48,7 @@ export default function Pipeline() {
 
   return (
     <>
-      <div className="ph"><h1>Pipeline</h1><p>Every application by round, with notes, outcomes and an AI debrief for each round.</p></div>
+      <div className="ph"><h1>My applications</h1><p>Every job by interview round. Click a card to add notes or get an AI debrief.</p></div>
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit,minmax(110px,1fr))', gap: 8, marginBottom: 16 }}>
         {stats.map(([l, v]) => <div key={l} className="card" style={{ padding: '10px 12px' }}><b style={{ fontSize: 24, display: 'block' }}>{v}</b><span className="busy">{l}</span></div>)}
       </div>
@@ -72,6 +72,9 @@ export default function Pipeline() {
               </div>); })}
           </div>); })}
       </div>
+
+      <div className="sec"><h2>All applications</h2></div>
+      <ApplicationsList />
 
       <div className="sec"><h2>By position</h2></div>
       <div className="card scroll"><table>
