@@ -1,8 +1,28 @@
 'use client';
 import { useEffect, useState } from 'react';
+import Link from 'next/link';
 import { supabaseBrowser } from '@/lib/supabase/client';
 import { Paid, api, sc } from '@/components/member';
 import { DIMS, ANCHORS, BANDS, bandOf, gates, type Ratings } from '@/lib/scoring';
+
+function StoryFit({ s, onTitle }: { s: any; onTitle?: (t: string) => void }) {
+  const f = s.fit;
+  if (!f) return null;
+  const titles = [f.title, ...(f.alt_titles || [])].filter(Boolean);
+  return (
+    <div className="card pad" style={{ display: 'grid', gap: 10, border: '2px solid var(--pink)' }}>
+      <div><span className="lbl">Suggested title</span><div className="row" style={{ marginTop: 4 }}>{titles.map((t: string) => <button key={t} className="ghost" onClick={() => onTitle?.(t)}>{t}</button>)}</div></div>
+      {!!f.themes?.length && <div><span className="lbl">What it shows</span><div className="chips" style={{ marginTop: 4 }}>{f.themes.map((t: string) => <span key={t} className="chip">{t}</span>)}</div></div>}
+      <div><span className="lbl">Questions this story answers ({(f.answers || []).length})</span>
+        <div style={{ display: 'grid', gap: 6, marginTop: 6 }}>{(f.answers || []).map((a: any, i: number) => (
+          <div key={i} style={{ background: 'var(--side)', borderRadius: 8, padding: '10px 12px', display: 'grid', gap: 4 }}>
+            <div className="row"><span className={`chipb ${a.fit === 'Strong' ? 'b-ok' : 'b-st'}`}>{a.fit} fit</span><b style={{ flex: '1 1 220px' }}>{a.q}</b><Link className="ghost" href={`/interview?q=${encodeURIComponent(a.q)}`}>Practice</Link></div>
+            {a.tweak && <small className="busy">{a.tweak}</small>}
+          </div>))}</div>
+      </div>
+    </div>
+  );
+}
 
 function StoryResult({ s }: { s: any }) {
   const r: Ratings = s.ratings;
@@ -47,7 +67,7 @@ export default function Stories() {
   const analyze = async () => {
     if (body.trim().split(/\s+/).length < 40) return setBusy('Paste a fuller story, at least a short paragraph.');
     setBusy('Claude is scoring your story on 9 dimensions…');
-    try { const r = await api('/api/ai/score-story', { id: cur?.id, title, body }); setCur(r.story); setDirty(false); load();
+    try { const r = await api('/api/ai/score-story', { id: cur?.id, title, body }); setCur(r.story); if (!title.trim() && r.story?.title) setTitle(r.story.title); setDirty(false); load();
       setBusy(r.gates.every((g: any) => g.ok) ? 'All requirements met. You can save this as final.' : 'Saved as a draft. Fix the ✗ items and analyze again to unlock Save final story.'); }
     catch (e: any) { setBusy(e.message); }
   };
@@ -92,6 +112,7 @@ export default function Stories() {
               {!!d.missing?.length && <small className="busy">Add before scoring: {d.missing.join('; ')}</small>}
               <div><button className="ghost" onClick={() => { setCur(null); setTitle(d.title); setBody(d.story); setDirty(true); setDrafts([]); }}>Use this draft</button></div>
             </div>))}</div>}
+          {cur && <StoryFit s={cur} onTitle={async (t) => { setTitle(t); await sb.from('stories').update({ title: t }).eq('id', cur.id); setCur({ ...cur, title: t }); load(); }} />}
           {cur && <div className="card pad"><StoryResult s={cur} /></div>}
         </div>
       </Paid>}
@@ -106,7 +127,7 @@ export default function Stories() {
                 <button className="ghost" onClick={(e) => { e.preventDefault(); open(s); }}>Open in builder</button>
                 <button className="ghost" onClick={(e) => { e.preventDefault(); del(s); }} aria-label="Delete">×</button>
               </summary>
-              <div style={{ marginTop: 12 }}><StoryResult s={s} /></div>
+              <div style={{ marginTop: 12, display: 'grid', gap: 12 }}><StoryFit s={s} /><StoryResult s={s} /></div>
             </details>); })}
           {!stories.length && <div className="card empty">No stories yet.</div>}
         </div>

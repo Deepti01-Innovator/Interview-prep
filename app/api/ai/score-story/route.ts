@@ -21,12 +21,15 @@ ${DIMS.map((d) => `- ${d.key}: ${d.name}. ${d.desc}`).join('\n')}
 Title: ${clip(b.title, 200)}
 Story:
 """${body}"""
-JSON shape: {"summary":"two sentences: biggest strength and biggest gap","ratings":{${DIMS.map((d) => `"${d.key}":{"score":0,"evidence":"short exact quote or empty","improve":"one specific suggestion"}`).join(',')}}}`);
+Also name the story and map it to interview questions${g.member.profile?.function_group ? ` for ${g.member.profile.function_group} roles` : ''}. List 8 questions, strongest fits first.
+JSON shape: {"title":"short memorable story title, 3-7 words","alt_titles":["2 other options"],"themes":["3-5 competencies it shows"],"answers":[{"q":"an interview question this story answers well","fit":"Strong|Good","tweak":"what to emphasize for this question, one sentence"}],"summary":"two sentences: biggest strength and biggest gap","ratings":{${DIMS.map((d) => `"${d.key}":{"score":0,"evidence":"short exact quote or empty","improve":"one specific suggestion"}`).join(',')}}}`);
 
     const ratings = normalize(v.ratings);
     const score = totalScore(ratings);
     const admin = supabaseAdmin();
-    const row = { user_id: user.id, title: clip(b.title, 200) || 'Untitled story', body, score, ratings, summary: clip(v.summary, 600), is_final: false };
+    const fit = { title: clip(v.title, 120), alt_titles: (v.alt_titles || []).slice(0, 3).map((t: any) => clip(t, 120)), themes: (v.themes || []).slice(0, 6).map((t: any) => clip(t, 60)),
+      answers: (v.answers || []).slice(0, 10).map((a: any) => ({ q: clip(a.q, 300), fit: a.fit === 'Strong' ? 'Strong' : 'Good', tweak: clip(a.tweak, 300) })) };
+    const row = { user_id: user.id, title: clip(b.title, 200) || fit.title || 'Untitled story', body, score, ratings, summary: clip(v.summary, 600), is_final: false, fit };
     const q = b.id
       ? admin.from('stories').update(row).eq('id', b.id).eq('user_id', user.id).select().single()
       : admin.from('stories').insert(row).select().single();
