@@ -38,6 +38,11 @@ export default function RolePrep({ jobs, onPractice }: { jobs: any[]; onPractice
         {v && <div style={{ display: 'grid', gap: 16 }}>
           <div className="row" style={{ fontWeight: 800 }}><span className="chip" style={{ padding: '8px 14px' }}>{role}</span>→<span className="chip hit" style={{ padding: '8px 14px' }}>{v.next_level}</span><small className="busy" style={{ fontWeight: 500 }}>at {co}</small></div>
           <div className="card pad" style={{ display: 'grid', gap: 8 }}>
+            <b>{co} interview process</b>
+            <div className="row" style={{ gap: 6 }}>{(v.rounds || []).map((r: any, i: number) => <span key={i} className="row" style={{ gap: 6 }}>{i > 0 && <span className="busy">→</span>}<span className="chip">{r.round}</span></span>)}</div>
+            <span className="busy" style={{ fontSize: 13 }}>{v.note ? v.note + ' ' : ''}This is the usual process; your recruiter will confirm the exact rounds for your role.</span>
+          </div>
+          <div className="card pad" style={{ display: 'grid', gap: 8 }}>
             <h3 style={{ fontSize: 17 }}>{co} at a glance</h3><p style={{ margin: 0 }}>{v.company?.business}</p><p className="busy" style={{ margin: 0 }}>{v.company?.process} {v.company?.culture}</p>
             <div><b>What this team likely cares about</b><ul className="tip">{(v.company?.what_matters || []).map((x: string, i: number) => <li key={i}>{x}</li>)}</ul></div>
             <p className="busy" style={{ margin: 0, fontSize: 13 }}>AI-written from general knowledge. Check recent earnings and news before the interview.</p>

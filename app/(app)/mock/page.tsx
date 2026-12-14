@@ -4,6 +4,7 @@ import { supabaseBrowser } from '@/lib/supabase/client';
 import { useMember, Paid, api } from '@/components/member';
 import Feedback from '@/components/Feedback';
 import Avatar from '@/components/Avatar';
+import { loopFor } from '@/lib/loops';
 
 const TYPES = ['Recruiter screen', 'Hiring manager', 'Panel (3 interviewers)', 'Case study / live exercise'];
 type Turn = { who: string; text: string };
@@ -121,8 +122,20 @@ export default function Mock() {
     r.start(); rec.current = r; setListening(true);
   };
 
+  // The candidate talks to the interviewer: a question gets an answer, and the same question stays open.
+  const askInterviewer = async (text: string) => {
+    if (!S || !text.trim()) return;
+    rec.current?.stop();
+    const tx = [...S.tx, { who: 'You', text }];
+    setS({ ...S, tx }); setAnswer('');
+    try {
+      const r = await api('/api/ai/mock', { action: 'reply', company: S.co, role: S.role, type, interviewer: `${S.panel[S.cur.who]?.name}, ${S.panel[S.cur.who]?.title}`, question: S.cur.text, transcript: tx });
+      if (r.reply) { setS((s: any) => s && ({ ...s, tx: [...s.tx, { who: s.panel[s.cur.who]?.name || 'Interviewer', text: r.reply }] })); await say(r.reply, S.cur.who); }
+    } catch { setBusy('The interviewer could not answer just now.'); }
+  };
   const done = async () => {
     if (!answer.trim()) return;
+    if (/\?\s*$/.test(answer.trim()) && answer.trim().split(/\s+/).length <= 30) return askInterviewer(answer.trim());
     rec.current?.stop();
     const s = { ...S, tx: [...S.tx, { who: 'You', text: answer }], qa: [...S.qa, { q: S.cur.text, a: answer, follow: S.cur.follow }] };
     setS(s);
@@ -170,7 +183,10 @@ export default function Mock() {
         {!S && !vi && <div className="card pad" style={{ display: 'grid', gap: 12 }}>
           <div className="grid">
             <label><span className="lbl">Job</span><select value={jobId} onChange={(e) => setJobId(e.target.value)}>{jobs.map((j) => <option key={j.id} value={j.id}>{j.title} · {j.company}</option>)}</select></label>
-            <label><span className="lbl">Interviewer</span><select value={type} onChange={(e) => setType(e.target.value)}>{TYPES.map((t) => <option key={t}>{t}</option>)}</select></label>
+            <label><span className="lbl">Interviewer</span><select value={type} onChange={(e) => setType(e.target.value)}>
+              {(() => { const lp = loopFor(jobs.find((x) => x.id === jobId)?.company); return lp ? <optgroup label={`${lp.name} process`}>{lp.rounds.map((r) => <option key={r[0]} value={`${lp.name}: ${r[0]}`}>{r[0]}</option>)}</optgroup> : null; })()}
+              <optgroup label="General">{TYPES.map((t) => <option key={t}>{t}</option>)}</optgroup>
+            </select></label>
             <label><span className="lbl">Questions</span><select value={count} onChange={(e) => setCount(+e.target.value)}>{[4, 6, 8].map((n) => <option key={n}>{n}</option>)}</select></label>
             <label><span className="lbl">One-level-up questions</span><select value={up ? '1' : '0'} onChange={(e) => setUp(e.target.value === '1')}><option value="1">Yes</option><option value="0">No</option></select></label>
           </div>
@@ -203,7 +219,8 @@ export default function Mock() {
             <button className="btn" onClick={mic} style={listening ? { background: '#c0072f' } : {}}>{listening ? 'Stop' : 'Answer with mic'}</button>
           </div>
           <textarea value={answer} onChange={(e) => setAnswer(e.target.value)} placeholder="Your answer appears here as you speak, or type it" style={{ minHeight: 120 }} />
-          <div className="row" style={{ justifyContent: 'center' }}><button className="btn" onClick={done}>Done answering</button><button className="ghost" onClick={() => S && finish({ ...S, qa: answer.trim() ? [...S.qa, { q: S.cur.text, a: answer }] : S.qa })}>End and score</button></div>
+          <p className="busy" style={{ textAlign: 'center', margin: 0, fontSize: 13 }}>You can talk to the interviewer: ask a clarifying question, ask for data, or ask them to repeat. Say or type it, then press Ask the interviewer.</p>
+          <div className="row" style={{ justifyContent: 'center' }}><button className="btn" onClick={done}>Done answering</button><button className="ghost" onClick={() => askInterviewer(answer)}>Ask the interviewer</button><button className="ghost" onClick={() => S && finish({ ...S, qa: answer.trim() ? [...S.qa, { q: S.cur.text, a: answer }] : S.qa })}>End and score</button></div>
           <details><summary className="lbl">Transcript so far</summary><div className="list" style={{ marginTop: 8 }}>{(S?.tx || []).map((t: Turn, i: number) => <div key={i} style={{ background: 'var(--side)', borderRadius: 8, padding: '8px 10px', fontSize: 14 }}><b style={{ color: 'var(--pink)' }}>{t.who}:</b> {t.text}</div>)}</div></details>
         </div>
 

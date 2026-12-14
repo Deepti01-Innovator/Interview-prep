@@ -46,10 +46,19 @@ export default function Coding() {
   const [review, setReview] = useState<any>(null);
   const [busy, setBusy] = useState('');
   const area = useRef<HTMLTextAreaElement>(null);
+  const [chat, setChat] = useState<{ who: string; text: string }[]>([]);
+  const [ask, setAsk] = useState('');
+  const talk = async (text: string, hint = false) => {
+    if (!p || !text.trim()) return;
+    const next = [...chat, { who: 'You', text }];
+    setChat(next); setAsk('');
+    try { const r = await api('/api/ai/exercise', { action: 'chat', mode: p.mode, title: p.title, prompt: p.prompt, seed: p.seed, answer: code, chat: next, hint }); setChat([...next, { who: 'Interviewer', text: r.reply || 'Make a reasonable assumption and state it.' }]); }
+    catch { setChat([...next, { who: 'Interviewer', text: '(The interviewer could not answer just now.)' }]); }
+  };
   useEffect(() => { const t = setInterval(() => setNow(Date.now()), 500); return () => clearInterval(t); }, []);
   useEffect(() => { setPick(PROBS.find((x) => x.mode === mode)?.id || ''); }, [mode]);
 
-  const load = (x: Prob) => { setP(x); setCode(x.starter || ''); setT0(Date.now()); setTests(null); setReview(null); if (x.mode === 'py' || x.mode === 'sql') pyBoot().catch(() => {}); };
+  const load = (x: Prob) => { setChat([]); setP(x); setCode(x.starter || ''); setT0(Date.now()); setTests(null); setReview(null); if (x.mode === 'py' || x.mode === 'sql') pyBoot().catch(() => {}); };
   const gen = async () => {
     setBusy('Writing an exercise for your target role…');
     try {
@@ -84,7 +93,7 @@ export default function Coding() {
     const r = p.mode !== 'case' ? await run() : null;
     setBusy('Reviewing like an interviewer would…');
     try {
-      const v = await api('/api/ai/exercise', { action: 'review', mode: p.mode, title: p.title, prompt: p.prompt, answer: code, minutes: mins, minutesUsed: Math.round((Date.now() - t0) / 60000), tests: !r || r.error ? '' : r.sql ? (r.ok === null ? 'query ran' : r.ok ? 'query returned the correct rows' : 'query returned incorrect rows') : `${r.out.filter((x: any) => x.ok).length}/${r.out.length} passed` });
+      const v = await api('/api/ai/exercise', { action: 'review', mode: p.mode, title: p.title, prompt: p.prompt, answer: code, minutes: mins, minutesUsed: Math.round((Date.now() - t0) / 60000), chat, tests: !r || r.error ? '' : r.sql ? (r.ok === null ? 'query ran' : r.ok ? 'query returned the correct rows' : 'query returned incorrect rows') : `${r.out.filter((x: any) => x.ok).length}/${r.out.length} passed` });
       setReview(v); setBusy('Saved to your practice history.');
     } catch (e: any) { setBusy(e.message); }
   };
@@ -116,6 +125,15 @@ export default function Coding() {
             <div className="row" style={{ justifyContent: 'space-between' }}><b style={{ fontSize: 20, color: left < 120 ? '#d02a2a' : undefined }}>{Math.floor(left / 60)}:{String(left % 60).padStart(2, '0')} left</b><span className="row">{p.mode !== 'case' && <button className="ghost" onClick={run}>{p.mode === 'sql' ? 'Run query' : 'Run tests'}</button>}<button className="btn" onClick={submit}>Submit for review</button></span></div>
             <textarea ref={area} value={code} spellCheck={false} onChange={(e) => setCode(e.target.value)} style={{ minHeight: 340, font: '14px/1.5 ui-monospace,Menlo,Consolas,monospace', tabSize: 2 }}
               onKeyDown={(e) => { if (e.key === 'Tab' && !e.shiftKey) { e.preventDefault(); const t = e.currentTarget, s = t.selectionStart; const v = code.slice(0, s) + '  ' + code.slice(t.selectionEnd); setCode(v); requestAnimationFrame(() => { t.selectionStart = t.selectionEnd = s + 2; }); } }} />
+            <div className="card pad" style={{ display: 'grid', gap: 8 }}>
+              <b>Ask the interviewer</b>
+              <span className="busy" style={{ fontSize: 13 }}>Like a real live exercise: ask clarifying questions, check assumptions, ask for data, or ask for a hint. How you communicate counts in the review.</span>
+              <div style={{ display: 'grid', gap: 6, maxHeight: 260, overflow: 'auto', fontSize: 14 }}>
+                {chat.map((m, i) => <div key={i} style={{ background: m.who === 'You' ? 'var(--pinks)' : 'var(--side)', borderRadius: 8, padding: '8px 10px', justifySelf: m.who === 'You' ? 'end' : 'start', maxWidth: '90%' }}><b>{m.who}:</b> {m.text}</div>)}
+                {!chat.length && <span className="busy" style={{ fontSize: 13 }}>No questions yet.</span>}
+              </div>
+              <div className="row"><input value={ask} onChange={(e) => setAsk(e.target.value)} onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); talk(ask); } }} placeholder="e.g. Can the input be empty?" style={{ flex: '1 1 220px' }} /><button className="btn" onClick={() => talk(ask)}>Ask</button><button className="ghost" onClick={() => talk('Could I get a hint?', true)}>Hint</button></div>
+            </div>
             {tests?.loading && <div className="card pad busy">Running…</div>}
             {tests?.sql && !tests.error && <div className="card pad" style={{ fontSize: 14, display: 'grid', gap: 8 }}>
               <b style={{ color: tests.ok === false ? '#d02a2a' : tests.ok ? 'var(--green)' : undefined }}>{tests.ok === null || tests.ok === undefined ? 'Query ran' : tests.ok ? '✓ Correct result' : '✗ Result does not match the expected rows'} <span className="busy">· {tests.count} rows</span></b>

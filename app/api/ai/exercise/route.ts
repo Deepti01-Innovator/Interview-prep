@@ -10,6 +10,17 @@ export async function POST(req: Request) {
   const mode = ['js', 'py', 'sql', 'case'].includes(b.mode) ? b.mode : 'case';
   const role = clip(b.role, 200) || 'the target role';
   try {
+    if (b.action === 'chat') {
+      const chat = (Array.isArray(b.chat) ? b.chat : []).slice(-20).map((m: any) => `${m.who === 'You' ? 'Candidate' : 'Interviewer'}: ${clip(m.text, 600)}`).join('\n');
+      const v: any = await askJSON(`You are the interviewer running a live ${mode === 'case' ? 'case / modeling' : mode === 'sql' ? 'SQL' : 'coding'} exercise. Stay in character.
+Exercise: ${clip(b.title, 200)}\n${clip(b.prompt, 5000)}
+${b.seed ? 'Tables:\n' + clip(b.seed, 2000) : ''}
+Candidate's current work:\n${clip(b.answer, 4000)}
+Conversation so far:\n${chat}
+${b.hint ? 'The candidate asked for a hint. Give one small nudge toward the next step, not the solution.' : "Answer the candidate's latest question the way a real interviewer would: clarify requirements, confirm or set assumptions, give data if asked (realistic and consistent). Do not write the solution or code."}
+JSON shape: {"reply":"1-3 sentences"}`, { maxTokens: 400 });
+      return NextResponse.json(v);
+    }
     if (b.action === 'generate') {
       const diff = clip(b.difficulty, 20) || 'Medium';
       // The page runs "solution" to compute expected answers, so generated tests are verified.
@@ -25,6 +36,7 @@ export async function POST(req: Request) {
     const v: any = await askJSON(`You are a senior interviewer reviewing a ${mode === 'js' ? 'JavaScript coding' : mode === 'py' ? 'Python coding' : mode === 'sql' ? 'SQL' : 'case / modeling'} exercise. Time used: ${Number(b.minutesUsed) || '?'} of ${Number(b.minutes) || '?'} minutes.
 Problem: ${clip(b.title, 200)}\n${clip(b.prompt, 6000)}
 ${b.tests ? `Test results: ${clip(b.tests, 200)}` : ''}
+${Array.isArray(b.chat) && b.chat.length ? `Their conversation with you during the exercise (communication and clarifying questions count; hints lower the score slightly):\n${b.chat.slice(-20).map((m: any) => `${m.who}: ${clip(m.text, 400)}`).join('\n')}` : 'They asked no clarifying questions.'}
 <answer>
 ${clip(b.answer, 12000)}
 </answer>

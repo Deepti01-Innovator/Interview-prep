@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server';
 import { askJSON, requirePaidMember, clip } from '@/lib/ai';
 import { supabaseAdmin } from '@/lib/supabase/server';
+import { loopFor } from '@/lib/loops';
 
 // AI mock interview: set up interviewers, decide follow-ups, and score the whole interview.
 export async function POST(req: Request) {
@@ -11,10 +12,18 @@ export async function POST(req: Request) {
   try {
     if (b.action === 'setup') {
       const n = Math.min(10, Math.max(3, Number(b.count) || 6));
-      const v = await askJSON(`Set up a realistic mock interview. Company: ${co}. Role: ${role}. Round: ${type}.
+      const lp = loopFor(co), rn = type.includes(': ') ? type.split(': ').slice(1).join(': ') : type, lr = lp?.rounds.find((r) => r[0] === rn);
+      const v = await askJSON(`Set up a realistic mock interview. Company: ${co}. Role: ${role}. Round: ${rn}${lr ? ` (run by: ${lr[1]}; focus: ${lr[2]})` : ''}.${lp ? ' ' + lp.note : ''}
 Create ${/panel/i.test(type) ? '3 interviewers with different roles (hiring manager, a peer, a cross-functional partner)' : '1 interviewer who would run this round'}, each with a made-up name and a job title at ${co}.
 Plan ${n} questions in the order a real interviewer would ask them${b.up ? ', including 1-2 that test readiness for one level above the role' : ''}.${/case|exercise/i.test(type) ? ' The first question presents a full case or live exercise with any data needed.' : ''}
 JSON shape: {"panel":[{"name":"...","title":"..."}],"opening":"1-2 sentence opening","questions":[{"text":"...","who":0}]}`, { maxTokens: 2000 });
+      return NextResponse.json(v);
+    }
+    if (b.action === 'reply') {
+      const v = await askJSON(`You are ${clip(b.interviewer, 160)} at ${co}, interviewing a candidate for ${role} (${type}). Stay in character as a real interviewer.
+Conversation so far:\n${(Array.isArray(b.transcript) ? b.transcript : []).slice(-12).map((t: any) => `${clip(t.who, 60)}: ${clip(t.text, 800)}`).join('\n')}
+The candidate just asked you something about your current question ("${clip(b.question, 800)}"). Answer it the way a real interviewer would: clarify scope, confirm or set assumptions, give any numbers or data asked for (realistic and consistent), or rephrase the question. Don't answer it for them or coach them. 1-3 sentences, then invite them to go ahead.
+JSON shape: {"reply":"..."}`, { maxTokens: 400 });
       return NextResponse.json(v);
     }
     if (b.action === 'followup') {

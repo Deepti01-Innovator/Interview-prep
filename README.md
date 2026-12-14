@@ -14,6 +14,8 @@ A members-only referral network grouped by function, with AI interview coaching.
   - *Real answers*: members can opt in to share their strongest answers anonymously as examples for others in their domain.
 - **Resume and stories from real answers**: the resume tailor and the story builder draw on what the member actually said in their interviews, using only facts they stated.
 - **Pipeline by round**: Applied → Recruiter → HM 1/2/3 → Panel → Case / exercise → Offer, with dates, outcomes and notes for every round, counts by position, and an **AI debrief** that explains why a round passed or failed, what to change next time, and drafts a follow-up email.
+- **Company interview processes**: Amazon's process is built in (online assessment, recruiter screen, hiring manager screen, loop interviews, Bar Raiser); for other companies the AI lays out the typical process. Rounds in prep, mock interviews and My applications use those names.
+- **Two-way practice**: during mock interviews and live exercises, candidates can ask the interviewer clarifying questions, ask for data or a hint, and get answers in character.
 - **Questions by round**: for a company and role, questions for the recruiter screen, hiring manager 1, 2 and 3, panel and the live exercise, including one level up.
 - **Realistic video interviewer (optional)**: a lifelike AI person interviews you in a live video call (Tavus), then the transcript is scored.
 - **AI mock video interview**: AI interviewers (recruiter, hiring manager or a panel of 3) speak each question, ask follow-ups, and score every answer with a better answer. The candidate's camera and mic are recorded and saved privately.
@@ -35,7 +37,7 @@ Stack: Next.js 14 (App Router), Supabase (auth, Postgres, storage), Stripe, Anth
 
 ### 1. Supabase
 1. Create a project at supabase.com.
-2. **SQL Editor → New query**, paste all of `supabase/schema.sql`, and run it. Then do the same, in order, with `supabase/002_question_bank.sql`, `003_pipeline_jobs.sql` and `004_video_extension.sql`. `005_schedule_job_feed.sql` is optional (see 3c).
+2. **SQL Editor → New query**, paste all of `supabase/schema.sql`, and run it. Then do the same, in order, with `supabase/002_question_bank.sql`, `003_pipeline_jobs.sql`, `004_video_extension.sql` and `006_round_names.sql`. `005_schedule_job_feed.sql` is optional (see 3c).
 3. **Authentication → URL Configuration**: set Site URL to your domain (for example `https://pcapplysense.com`) and add `https://YOUR-DOMAIN/auth/callback` to Redirect URLs. Add `http://localhost:3000/auth/callback` for local testing.
 4. **Project settings → API**: copy the URL, the `anon` key and the `service_role` key.
 5. To make yourself an admin (sees every group, never paywalled), run:

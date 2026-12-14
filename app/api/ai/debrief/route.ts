@@ -17,7 +17,7 @@ export async function POST(req: Request) {
   const tone = r.outcome === 'Failed' ? 'Explain the most likely reasons it failed, honestly but kindly.' : r.outcome === 'Passed' ? 'Explain what most likely worked, so they repeat it.' : 'Assess how it likely went.';
   try {
     const d = await askJSON(`You are an experienced interview coach. Debrief this interview round.
-Role: ${job?.title} at ${job?.company}. Round: ${r.stage}${r.interviewer ? ` with ${r.interviewer}` : ''}. Outcome: ${r.outcome}.
+Role: ${job?.title} at ${job?.company}. Round: ${r.name || r.stage}${r.interviewer ? ` with ${r.interviewer}` : ''}. Outcome: ${r.outcome}.
 Candidate's notes: ${r.notes || '(none)'}
 Earlier rounds: ${JSON.stringify((earlier || []).map((x: any) => ({ ...x, notes: String(x.notes).slice(0, 400) })))}
 Practice results for this job: ${JSON.stringify((prac || []).map((p: any) => ({ question: p.question, score: p.score, summary: p.feedback?.summary, improvements: p.feedback?.improvements })))}

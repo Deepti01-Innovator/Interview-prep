@@ -4,6 +4,7 @@ import Link from 'next/link';
 import { supabaseBrowser } from '@/lib/supabase/client';
 import { api, fmtDate, today } from '@/components/member';
 import ApplicationsList from '@/components/ApplicationsList';
+import { loopFor, GENERIC_ROUNDS } from '@/lib/loops';
 
 const STAGES = ['Interested', 'Applied', 'Recruiter', 'HM 1', 'HM 2', 'HM 3', 'Panel', 'Case / exercise', 'Offer', 'Closed'];
 const ROUNDS = ['Recruiter', 'HM 1', 'HM 2', 'HM 3', 'Panel', 'Case / exercise'];
@@ -64,7 +65,7 @@ export default function Pipeline() {
             {js.map((j) => { const last = rounds.filter((r) => r.job_id === j.id).slice(-1)[0]; const i = STAGES.indexOf(s); return (
               <div key={j.id} draggable onDragStart={() => setDrag(j.id)} onClick={() => setOpen(j.id)} className="card" style={{ padding: 10, cursor: 'pointer', display: 'grid', gap: 4, fontSize: 14 }}>
                 <b>{j.title}</b><small className="busy">{j.company}</small>
-                {last && <span className={`chipb ${OC[last.outcome]}`} style={{ justifySelf: 'start', fontSize: 12 }}>{last.stage} · {last.outcome}</span>}
+                {last && <span className={`chipb ${OC[last.outcome]}`} style={{ justifySelf: 'start', fontSize: 12 }}>{last.name || last.stage} · {last.outcome}</span>}
                 <div className="row" style={{ justifyContent: 'space-between' }}>
                   <button className="ghost" disabled={i === 0} onClick={(e) => { e.stopPropagation(); move(j, STAGES[i - 1]); }} aria-label="Move back">‹</button>
                   <button className="ghost" disabled={i === STAGES.length - 1} onClick={(e) => { e.stopPropagation(); move(j, STAGES[i + 1]); }} aria-label="Move forward">›</button>
@@ -96,7 +97,8 @@ function JobDrawer({ job, rounds, onClose, onMove, onJob, onRounds }: { job: any
   const patch = async (r: any, c: any) => { onRounds((rs) => rs.map((x) => (x.id === r.id ? { ...x, ...c } : x))); await sb.from('interview_rounds').update(c).eq('id', r.id); };
   const add = async () => {
     const last = rounds.slice(-1)[0]; const nx = ROUNDS[Math.min(ROUNDS.length - 1, last ? ROUNDS.indexOf(last.stage) + 1 : 0)];
-    const { data } = await sb.from('interview_rounds').insert({ job_id: job.id, stage: nx, round_date: today() }).select().single();
+    const lp = loopFor(job.company);
+    const { data } = await sb.from('interview_rounds').insert({ job_id: job.id, stage: nx, round_date: today(), name: lp ? (lp.rounds[Math.min(lp.rounds.length - 1, rounds.length + 1)] || [''])[0] : '' }).select().single();
     if (data) { onRounds((rs) => [...rs, data]); onMove(nx); }
   };
   const del = async (r: any) => { onRounds((rs) => rs.filter((x) => x.id !== r.id)); await sb.from('interview_rounds').delete().eq('id', r.id); };
@@ -116,7 +118,9 @@ function JobDrawer({ job, rounds, onClose, onMove, onJob, onRounds }: { job: any
         {rounds.map((r) => (
           <div key={r.id} className="card pad" style={{ display: 'grid', gap: 8 }}>
             <div className="row">
-              <select value={r.stage} onChange={(e) => patch(r, { stage: e.target.value })} style={{ maxWidth: 170 }}>{ROUNDS.map((s) => <option key={s}>{s}</option>)}</select>
+              <input list={`rn-${job.id}`} defaultValue={r.name} placeholder="Round name" onBlur={(e) => e.target.value !== r.name && patch(r, { name: e.target.value })} style={{ flex: '1 1 160px' }} />
+              <datalist id={`rn-${job.id}`}>{(loopFor(job.company)?.rounds.map((x) => x[0]) || GENERIC_ROUNDS).map((x) => <option key={x} value={x} />)}</datalist>
+              <select value={r.stage} onChange={(e) => patch(r, { stage: e.target.value })} style={{ maxWidth: 170 }} aria-label="Pipeline column">{ROUNDS.map((s) => <option key={s}>{s}</option>)}</select>
               <input type="date" value={r.round_date} onChange={(e) => patch(r, { round_date: e.target.value })} style={{ maxWidth: 170 }} />
               <select value={r.outcome} onChange={(e) => patch(r, { outcome: e.target.value })} style={{ maxWidth: 150 }}>{OUTCOMES.map((s) => <option key={s}>{s}</option>)}</select>
               <input defaultValue={r.interviewer} placeholder="Interviewer(s)" onBlur={(e) => patch(r, { interviewer: e.target.value })} style={{ flex: '1 1 160px' }} />
